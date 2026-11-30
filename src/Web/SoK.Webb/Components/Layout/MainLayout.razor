@@ -1,6 +1,6 @@
 ﻿@inherits LayoutComponentBase
 
-<nav class="navbar navbar-expand-md navbar-dark d-print-none" style="background-color: var(--color-dark); font-family: var(--font-heading);">
+<nav class="navbar navbar-expand-md navbar-dark d-print-none site-nav">
     <div class="container">
 
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#meny">
@@ -9,15 +9,35 @@
 
         <div class="collapse navbar-collapse" id="meny">
             <ul class="navbar-nav mx-auto fs-4">
-                <li class="nav-item"><a class="nav-link" href="/" style="color: var(--color-text-menu);">Hem</a></li>
-                <li class="nav-item"><a class="nav-link" href="/#tjanster" style="color: var(--color-text-menu);">Tjänster</a></li>
-                <li class="nav-item"><a class="nav-link" href="/contact" style="color: var(--color-text-menu);">Kontakt</a></li>
-                <li class="nav-item"><a class="nav-link" href="/employeelist" style="color: var(--color-text-menu);">Lista på anställda</a></li>
-                <li class="nav-item"><a class="nav-link" href="/invoices" style="color: var(--color-text-menu);">Fakturor</a></li>
-                <li class="nav-item"><a class="nav-link" href="/templates" style="color: var(--color-text-menu);">Mallar</a></li>
-                <li class="nav-item"><a class="nav-link" href="/mina-sidor" style="color: var(--color-text-menu);">Mina sidor</a></li>
+                <li class="nav-item"><a class="nav-link" href="/">Hem</a></li>
+                <li class="nav-item"><a class="nav-link" href="/#tjanster">Tjänster</a></li>
+                <li class="nav-item"><a class="nav-link" href="/contact">Kontakt</a></li>
+
+                <AuthorizeView Roles="Employee">
+                    <li class="nav-item"><a class="nav-link" href="/openassignments">Lediga uppdrag</a></li>
+                </AuthorizeView>
+
+                <AuthorizeView Roles="Admin">
+                    <li class="nav-item"><a class="nav-link" href="/employeelist">Lista på anställda</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/invoices">Fakturor</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/templates">Mallar</a></li>
+                </AuthorizeView>
             </ul>
-            <a class="btn" href="Account/Login" style="background-color: var(--color-blue);">Logga in</a>
+
+            <AuthorizeView>
+                <Authorized>
+                    <a class="btn site-nav-btn me-2" href="/mina-sidor">Mina sidor</a>
+
+                    <form action="Account/Logout" method="post" class="d-inline">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="ReturnUrl" value="" />
+                        <button type="submit" class="btn site-nav-btn">Logga ut</button>
+                    </form>
+                </Authorized>
+                <NotAuthorized>
+                    <a class="btn site-nav-btn" href="Account/Login">Logga in</a>
+                </NotAuthorized>
+            </AuthorizeView>
         </div>
 
     </div>

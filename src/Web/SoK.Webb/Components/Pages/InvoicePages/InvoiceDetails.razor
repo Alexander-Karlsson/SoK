@@ -87,6 +87,10 @@ else
                         <strong>Fakturadatum</strong>
                         <div>@invoice.InvoiceDate</div>
                     </div>
+                    <div class="col">
+                        <strong>Betalningsvillkor</strong>
+                        <div>@PaymentTermsDays() dagar netto</div>
+                    </div>
                     <div class="col-3">
                         <strong>Förfallodatum</strong>
                         <div>@invoice.DueDate</div>
@@ -123,7 +127,7 @@ else
 
                 <div class="text-end">
                     <div>Summa exkl. moms: @invoice.AmountExclVat.ToString("#,0.##") kr</div>
-                    <div>Moms: @invoice.VatAmount.ToString("#,0.##") kr</div>
+                    <div>Moms: (@VatPercent() %): @invoice.VatAmount.ToString("#,0.##") kr</div>
                     <div class="fs-4 fw-bold">Att betala: @invoice.TotalAmount.ToString("#,0.##") kr</div>
                 </div>
 
@@ -172,5 +176,17 @@ else
         {
             errorMessage = "Det gick inte att ändra status.";
         }
+    }
+
+    private int PaymentTermsDays()
+    {
+        return invoice!.DueDate.DayNumber - invoice.InvoiceDate.DayNumber;
+    }
+
+    private decimal VatPercent()
+    {
+        var vatRate = invoice!.Lines.FirstOrDefault()?.VatRate ?? 0;
+
+        return vatRate * 100;
     }
 }

@@ -18,7 +18,9 @@ public class Payslip
     public decimal GrossSalary { get; set; }
     public decimal TaxAmount { get; set; }
     public decimal NetSalary { get; set; }
-    
+
+    public int VacationDaysRemaining { get; set; }
+
     public DateOnly PaymentDate { get; set; }
 
 }

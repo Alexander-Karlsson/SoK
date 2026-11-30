@@ -1,0 +1,98 @@
+﻿@page "/payrollrun"
+@rendermode InteractiveServer
+@using Employees.Application.Employees.DTOs.Payslip
+@using Microsoft.AspNetCore.Authorization
+@using SoK.Webb.Clients
+@attribute [Authorize(Roles = "Admin")]
+@inject PayslipApiClient PayslipClient
+
+<PageTitle>Lönekörning</PageTitle>
+
+<div class="admin-page">
+    <div class="admin-page-header">
+        <h2>Lönekörning</h2>
+        <a class="admin-btn admin-btn-secondary" href="/employeelist">← Tillbaka</a>
+    </div>
+
+    <section class="admin-card">
+        <div class="admin-form-field">
+            <label>
+                År
+                <input type="number" @bind="year" />
+            </label>
+        </div>
+
+        <div class="admin-form-field">
+            <label>
+                Månad
+                <input type="number" min="1" max="12" @bind="month" />
+            </label>
+        </div>
+
+        <button class="admin-btn admin-btn-primary" @onclick="Run" disabled="@running">
+            @(running ? "Kör..." : "Kör lön")
+        </button>
+    </section>
+
+    @if (message is not null)
+    {
+        <p class="admin-alert admin-alert-error">@message</p>
+    }
+
+    @if (result is not null)
+    {
+        <section class="admin-card">
+            <h4>Resultat för @year-@month.ToString("00")</h4>
+            <p>Skapade lönespecar: <strong>@result.Created</strong></p>
+
+            @if (result.AlreadyExists.Any())
+            {
+                <h5>Fanns redan</h5>
+                <ul>
+                    @foreach (var name in result.AlreadyExists)
+                    {
+                        <li>@name</li>
+                    }
+                </ul>
+            }
+
+            @if (result.MissingPayroll.Any())
+            {
+                <h5>Saknar lönevillkor</h5>
+                <ul>
+                    @foreach (var name in result.MissingPayroll)
+                    {
+                        <li>@name</li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    private int year = DateTime.Today.Year;
+    private int month = DateTime.Today.Month;
+    private bool running;
+    private string? message;
+    private PayrollRunResponse? result;
+
+    private async Task Run()
+    {
+        message = null;
+        result = null;
+
+        if (month < 1 || month > 12)
+        {
+            message = "Månad måste vara mellan 1 och 12.";
+            return;
+        }
+
+        running = true;
+        result = await PayslipClient.RunPayrollAsync(year, month);
+        running = false;
+
+        if (result is null)
+            message = "Lönekörningen misslyckades.";
+    }
+}

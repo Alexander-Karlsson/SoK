@@ -6,6 +6,15 @@
 <section class="admin-card">
     <h4>Frånvaro</h4>
 
+    @if (vacation is not null)
+    {
+        <p>
+            Semester @vacation.Year:
+            <strong>@vacation.Remaining av @vacation.Total dagar kvar</strong>
+            (@vacation.Used uttagna)
+        </p>
+    }
+
     @if (isLoading)
     {
         <p>Laddar...</p>
@@ -118,11 +127,14 @@
     private bool isFormOpen;
     private Guid? editingId; 
     private Guid? selectedId;
+    private VacationSummaryResponse? vacation;
+
     private string? message;
 
     protected override async Task OnInitializedAsync()
     {
         absences = await AbsenceClient.GetAllAsync(EmployeeId);
+        vacation = await AbsenceClient.GetVacationAsync(EmployeeId);
         isLoading = false;
     }
 
@@ -189,6 +201,7 @@
         }
 
         absences = await AbsenceClient.GetAllAsync(EmployeeId);
+        vacation = await AbsenceClient.GetVacationAsync(EmployeeId);
         selectedId = saved.Id;
         isFormOpen = false;
         editingId = null;
@@ -203,8 +216,8 @@
             message = "Kunde inte ta bort frånvaron.";
             return;
         }
-
         absences.RemoveAll(a => a.Id == id);
+        vacation = await AbsenceClient.GetVacationAsync(EmployeeId);
 
         if (editingId == id)
             Cancel();

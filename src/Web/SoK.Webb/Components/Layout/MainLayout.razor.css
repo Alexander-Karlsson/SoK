@@ -7,6 +7,51 @@
         color: var(--color-text-menu);
     }
 
+        .site-nav .dropdown-toggle.show,
+        .site-nav .dropdown-toggle:hover {
+            color: var(--color-yellow);
+        }
+
+.site-nav-dropdown {
+    background-color: var(--color-dark);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 3px solid var(--color-yellow);
+    border-radius: 0 0 6px 6px;
+    padding: 0.35rem 0;
+    margin-top: 0.5rem;
+    min-width: 12rem;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+    .site-nav-dropdown .dropdown-item {
+        color: var(--color-text-menu);
+        font-family: var(--font-heading);
+        font-size: 1.15rem;
+        letter-spacing: 0.02em;
+        padding: 0.45rem 1.1rem;
+    }
+
+        .site-nav-dropdown .dropdown-item:hover,
+        .site-nav-dropdown .dropdown-item:focus {
+            background-color: rgba(184, 137, 26, 0.18);
+            color: var(--color-yellow);
+        }
+
+        .site-nav-dropdown .dropdown-item:active {
+            background-color: var(--color-yellow);
+            color: var(--color-dark);
+        }
+
+@media (max-width: 767.98px) {
+    .site-nav-dropdown {
+        border: none;
+        border-left: 3px solid var(--color-yellow);
+        border-radius: 0;
+        box-shadow: none;
+        margin: 0 0 0.5rem 0.75rem;
+    }
+}
+
 .site-nav-btn,
 .site-nav-btn:hover {
     background-color: var(--color-blue);

@@ -1,5 +1,7 @@
 ﻿@page "/bookinglist"
 @rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
 @using Bookings.Application.Bookings.DTOs.Response
 @using Bookings.Domain.Enums
 @using SoK.Webb.Clients

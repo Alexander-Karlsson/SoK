@@ -1,6 +1,8 @@
 ﻿@page "/bookingdetails/{Id:guid}"
 
 @rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
 @using Bookings.Application.Bookings.DTOs.Response
 @using SoK.Webb.Clients
 @using Bookings.Domain.Enums

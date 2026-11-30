@@ -1,7 +1,5 @@
 ﻿@page "/book"
 @rendermode InteractiveServer
-@attribute [Authorize]
-@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
 @using SoK.Webb.Components.BookingComponents
 @using SoK.Webb.Data
@@ -21,6 +19,17 @@
     @if (loading)
     {
         <p class="empty">Laddar...</p>
+    }
+    else if (!isLoggedIn)
+    {
+        <section class="admin-card book-login">
+            <h4>Logga in för att boka</h4>
+            <p>Du behöver ett konto för att boka. Logga in eller skapa ett konto, så kommer du tillbaka hit efteråt.</p>
+            <div class="book-login-actions">
+                <a class="admin-btn admin-btn-primary" href="Account/Login?ReturnUrl=%2Fbook">Logga in</a>
+                <a class="admin-btn admin-btn-secondary" href="Account/Register?ReturnUrl=%2Fbook">Skapa konto</a>
+            </div>
+        </section>
     }
     else if (customerId is null)
     {
@@ -44,12 +53,19 @@
     private Guid? customerId;
     private Guid? createdId;
     private bool loading = true;
+    private bool isLoggedIn;
 
     protected override async Task OnInitializedAsync()
     {
         var state = await AuthState;
-        var user = await UserManager.GetUserAsync(state.User);
-        customerId = user?.CustomerId;
+        isLoggedIn = state.User.Identity?.IsAuthenticated == true;
+
+        if (isLoggedIn)
+        {
+            var user = await UserManager.GetUserAsync(state.User);
+            customerId = user?.CustomerId;
+        }
+
         loading = false;
     }
 

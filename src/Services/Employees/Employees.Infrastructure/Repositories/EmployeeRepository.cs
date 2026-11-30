@@ -1,4 +1,5 @@
-﻿using Employees.Domain.Entities;
+﻿using Employees.Application.Employees.Interfaces;
+using Employees.Domain.Entities;
 using Employees.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,14 +36,15 @@ public class EmployeeRepository(EmployeesDbContext context) : IEmployeeRepositor
         return employee;
     }
 
-    public async Task<Employee> DeleteAsync(Guid id)
+    public async Task<bool> DeleteAsync(Guid id)
     {
         var employee = await context.Employees.FindAsync(id);
-        if (employee == null) throw new InvalidOperationException("Employee not found");
+        if (employee == null)
+            return false;
 
         context.Employees.Remove(employee);
         await context.SaveChangesAsync();
-        return employee;
+        return true;
     }
 
     public async Task<bool> PersonalNumberExistsAsync(string personalNumber, Guid? exceptId = null)

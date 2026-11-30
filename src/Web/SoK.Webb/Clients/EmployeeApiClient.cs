@@ -16,7 +16,14 @@ public class EmployeeApiClient(HttpClient httpClient)
         => await httpClient.GetFromJsonAsync<List<EmployeeResponse>>("api/employees", jsonOptions) ?? new();
 
     public async Task<EmployeeResponse?> GetByIdAsync(Guid id)
-    => await httpClient.GetFromJsonAsync<EmployeeResponse>($"api/employees/{id}", jsonOptions);
+    {
+        var response = await httpClient.GetAsync($"api/employees/{id}");
+
+        if (!response.IsSuccessStatusCode)
+            return null;
+
+        return await response.Content.ReadFromJsonAsync<EmployeeResponse>(jsonOptions);
+    }
 
     public async Task<(EmployeeResponse? Employee, string? Error)> CreateAsync(CreateEmployeeRequest request)
     {

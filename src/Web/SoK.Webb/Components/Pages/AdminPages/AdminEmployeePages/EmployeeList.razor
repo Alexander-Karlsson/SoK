@@ -59,7 +59,7 @@
                             <td>@i.PhoneNumber</td>
                             <td>@i.Email</td>
                             <td>@i.Title.TranslateToSwedish()</td>
-                            <td>@i.Department</td>
+                            <td>@i.Department.TranslateToSwedish()</td>
                             <td>
                                 @if (HasEnded(i))
                                 {
@@ -104,7 +104,7 @@
         $"{e.FirstName} {e.LastName}".Contains(search, StringComparison.OrdinalIgnoreCase) ||
         e.EmployeeNumber.ToString().Contains(search) ||
         e.Title.TranslateToSwedish().Contains(search, StringComparison.OrdinalIgnoreCase) ||
-        e.Department.ToString().Contains(search, StringComparison.OrdinalIgnoreCase) ||
+        e.Department.TranslateToSwedish().Contains(search, StringComparison.OrdinalIgnoreCase) ||
         e.PhoneNumber.Contains(search);
 
     private IEnumerable<EmployeeResponse> FilteredEmployees =>

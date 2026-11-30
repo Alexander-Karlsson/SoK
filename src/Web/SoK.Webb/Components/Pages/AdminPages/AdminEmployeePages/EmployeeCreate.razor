@@ -152,7 +152,7 @@
                         <InputSelect @bind-Value="employee.Department">
                             @foreach (var i in Enum.GetValues<Department>())
                             {
-                                <option value="@i">@i</option>
+                                <option value="@i">@i.TranslateToSwedish()</option>
                             }
                         </InputSelect>
                     </label>
@@ -166,7 +166,7 @@
                                      @bind-Value:after="WhenEmployeeTypeChanged">
                             @foreach (var i in Enum.GetValues<EmployeeType>())
                             {
-                                <option value="@i">@i</option>
+                                <option value="@i">@i.TranslateToSwedish()</option>
                             }
                         </InputSelect>
                     </label>

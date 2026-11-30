@@ -1,6 +1,6 @@
 ﻿using Employees.Domain.Entities;
 
-namespace Employees.Infrastructure;
+namespace Employees.Application.Employees.Interfaces;
 
 public interface IEmployeeRepository 
 {
@@ -8,7 +8,7 @@ public interface IEmployeeRepository
     Task<Employee?> GetByIdAsync(Guid id);
     Task<List<Employee>> GetAllAsync();
     Task<Employee> UpdateAsync(Employee employee);
-    Task<Employee> DeleteAsync(Guid id);
+    Task<bool> DeleteAsync(Guid id);
     Task<bool> PersonalNumberExistsAsync(string personalNumber, Guid? exceptId = null);
     Task<bool> EmailExistsAsync(string email, Guid? exceptId = null);
 }

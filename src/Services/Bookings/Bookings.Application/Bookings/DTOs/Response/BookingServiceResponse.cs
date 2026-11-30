@@ -5,5 +5,6 @@ public record BookingServiceResponse(
     string Name,
     decimal EstimatedHours,
     decimal PricePerHour,
-    Guid? EmployeeId
+    Guid? EmployeeId,
+    DateTime? FinishedAt
     );

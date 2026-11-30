@@ -198,7 +198,12 @@ public class BookingAppService(IBookingRepository repo, IMachineRepository machi
         BookingValidation.ValidateDates(booking.StartsAt, endsAt);
 
         var details = await repo.GetBookingDetailsAsync(id);
-        var lines = BuildInvoiceLines(details!, booking.StartsAt, endsAt);
+
+        var reportedHours = (await repo.GetTimeEntriesForBookingAsync(id))
+            .GroupBy(t => t.BookingServiceId)
+            .ToDictionary(g => g.Key, g => g.Sum(t => t.Hours));
+
+        var lines = BuildInvoiceLines(details!, booking.StartsAt, endsAt, reportedHours);
 
         if (lines.Count > 0)
         {
@@ -213,7 +218,8 @@ public class BookingAppService(IBookingRepository repo, IMachineRepository machi
         return true;
     }
 
-    private static List<InvoiceLineRequest> BuildInvoiceLines(BookingDetails details, DateTime startsAt, DateTime endsAt)
+    private static List<InvoiceLineRequest> BuildInvoiceLines(
+    BookingDetails details, DateTime startsAt, DateTime endsAt, IReadOnlyDictionary<Guid, decimal> reportedHours)
     {
         var days = (decimal)Math.Ceiling((endsAt - startsAt).TotalDays);
 
@@ -221,11 +227,16 @@ public class BookingAppService(IBookingRepository repo, IMachineRepository machi
             new InvoiceLineRequest(m.Name, days, "Days", m.PricePerDay));
 
         var serviceLines = details.Services
-            .Where(s => s.EstimatedHours > 0)
-            .Select(s => new InvoiceLineRequest(s.Name, s.EstimatedHours, "Hours", s.PricePerHour));
+            .Select(s => new { s.Name, s.PricePerHour, Hours = HoursToInvoice(s, reportedHours) })
+            .Where(s => s.Hours > 0)
+            .Select(s => new InvoiceLineRequest(s.Name, s.Hours, "Hours", s.PricePerHour));
 
         return machineLines.Concat(serviceLines).ToList();
     }
+
+    // Rapporterad tid om det finns, annars uppskattningen
+    private static decimal HoursToInvoice(BookingService line, IReadOnlyDictionary<Guid, decimal> reportedHours)
+        => reportedHours.TryGetValue(line.Id, out var hours) && hours > 0 ? hours : line.EstimatedHours;
 
     public async Task<bool> TakeServiceAsync(Guid bookingId, Guid serviceId, TakeServiceRequest request)
     {
@@ -248,11 +259,92 @@ public class BookingAppService(IBookingRepository repo, IMachineRepository machi
         if (line.EmployeeId is not null)
             throw new InvalidOperationException("Uppdraget är redan taget.");
 
-        if (await repo.IsAnyEmployeeBookedAsync([request.EmployeeId], details.Booking.StartsAt, details.Booking.EndsAt, bookingId))
-            throw new InvalidOperationException("Den anställda är redan bokad under perioden.");
-
         if (!await repo.TryAssignServiceAsync(bookingId, serviceId, request.EmployeeId))
             throw new InvalidOperationException("Uppdraget är redan taget.");
+
+        return true;
+    }
+
+    public async Task<bool> ReleaseServiceAsync(Guid bookingId, Guid serviceId, ReleaseServiceRequest request)
+    {
+        if (request.EmployeeId == Guid.Empty)
+            throw new ArgumentException("En anställd måste anges.");
+
+        var details = await repo.GetBookingDetailsAsync(bookingId);
+
+        if (details is null)
+            return false;
+
+        var line = details.Services.FirstOrDefault(s => s.ServiceId == serviceId);
+
+        if (line is null)
+            return false;
+
+        if (details.Booking.Status != BookingStatus.Booked)
+            throw new InvalidOperationException("Bara bokade uppdrag kan lämnas.");
+
+        if (line.FinishedAt is not null)
+            throw new InvalidOperationException("Ett klarmarkerat uppdrag kan inte lämnas.");
+
+        if (line.EmployeeId != request.EmployeeId
+            || !await repo.TryReleaseServiceAsync(bookingId, serviceId, request.EmployeeId))
+            throw new InvalidOperationException("Uppdraget är inte ditt.");
+
+        return true;
+    }
+
+    public async Task<bool> FinishServiceAsync(Guid bookingId, Guid serviceId, FinishServiceRequest request)
+    {
+        if (request.EmployeeId == Guid.Empty)
+            throw new ArgumentException("En anställd måste anges.");
+
+        var details = await repo.GetBookingDetailsAsync(bookingId);
+
+        if (details is null)
+            return false;
+
+        var line = details.Services.FirstOrDefault(s => s.ServiceId == serviceId);
+
+        if (line is null)
+            return false;
+
+        if (details.Booking.Status != BookingStatus.Booked)
+            throw new InvalidOperationException("Bara bokade uppdrag kan klarmarkeras.");
+
+        if (line.EmployeeId != request.EmployeeId)
+            throw new InvalidOperationException("Uppdraget är inte ditt.");
+
+        if (line.FinishedAt is not null
+            || !await repo.TryFinishServiceAsync(bookingId, serviceId, request.EmployeeId, DateTime.UtcNow))
+            throw new InvalidOperationException("Uppdraget är redan klarmarkerat.");
+
+        return true;
+    }
+
+    public async Task<bool> ReopenServiceAsync(Guid bookingId, Guid serviceId, ReopenServiceRequest request)
+    {
+        if (request.EmployeeId == Guid.Empty)
+            throw new ArgumentException("En anställd måste anges.");
+
+        var details = await repo.GetBookingDetailsAsync(bookingId);
+
+        if (details is null)
+            return false;
+
+        var line = details.Services.FirstOrDefault(s => s.ServiceId == serviceId);
+
+        if (line is null)
+            return false;
+
+        if (details.Booking.Status != BookingStatus.Booked)
+            throw new InvalidOperationException("Bokningen är redan avslutad och kan inte ändras.");
+
+        if (line.EmployeeId != request.EmployeeId)
+            throw new InvalidOperationException("Uppdraget är inte ditt.");
+
+        if (line.FinishedAt is null
+            || !await repo.TryReopenServiceAsync(bookingId, serviceId, request.EmployeeId))
+            throw new InvalidOperationException("Uppdraget är inte klarmarkerat.");
 
         return true;
     }
@@ -296,6 +388,9 @@ public class BookingAppService(IBookingRepository repo, IMachineRepository machi
 
         if (line.EmployeeId != request.EmployeeId)
             throw new InvalidOperationException("Bara den som har tagit uppdraget kan rapportera tid.");
+
+        if (line.FinishedAt is not null)
+            throw new InvalidOperationException("Uppdraget är klarmarkerat.");
 
         var firstDay = DateOnly.FromDateTime(details.Booking.StartsAt);
         var lastDay = DateOnly.FromDateTime(details.Booking.EndsAt);

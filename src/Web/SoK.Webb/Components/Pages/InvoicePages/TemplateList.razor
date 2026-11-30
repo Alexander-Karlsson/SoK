@@ -1,4 +1,5 @@
 ﻿@page "/templates"
+@rendermode InteractiveServer
 @using Invoices.Application.Dtos
 @using Invoices.Application.Helpers
 @using SoK.Webb.Clients
@@ -13,37 +14,91 @@
         <a href="/templates/create" class="btn btn-create">Skapa ny mall</a>
     </div>
 
-    @if (templates.Count == 0)
+    @if (errorMessage != null)
     {
-        <p>Inga mallar hittades!</p>
+        <div class="alert alert-danger">@errorMessage</div>
     }
 
-    <div class="row">
-        @foreach (var t in templates)
+    <div class="template-tabs mb-4">
+        <button class="btn template-tab @(selectedStatus == "Active" ? "active" : "")"
+                @onclick='() => selectedStatus = "Active"'>
+            Aktiva (@Count("Active"))
+        </button>
+        <button class="btn template-tab @(selectedStatus == "Upcoming" ? "active" : "")"
+                @onclick='() => selectedStatus = "Upcoming"'>
+            Kommande (@Count("Upcoming"))
+        </button>
+        <button class="btn template-tab @(selectedStatus == "Archived" ? "active" : "")"
+                @onclick='() => selectedStatus = "Archived"'>
+            Arkiverade (@Count("Archived"))
+        </button>
+    </div>
+
+    @if (VisibleTemplates().Count == 0)
+    {
+        <p>Inga mallar här!</p>
+    }
+
+    <div class="invoice-grid">
+        @foreach (var t in VisibleTemplates())
         {
-            <div class="col-md-6 col-lg-4 mb-4">
-                <div class="template-card">
+            <div class="invoice-card">
 
-                    <div class="template-card-header" style="background-color: @t.PrimaryColor;">
-                        <img src="@t.Logo" alt="@t.CompanyName" class="template-logo" />
+                <div class="invoice-card-header" style="@($"background-color: {t.PrimaryColor};")">
+                    <img src="@t.Logo" alt="@t.CompanyName" class="template-logo" />
 
-                        @if (t.Id == TemplateDefaults.StandardTemplateId)
-                        {
-                            <span class="template-badge">Standard</span>
-                        }
-                    </div>
-
-                    <div class="template-card-body">
-                        <div class="fw-bold">@t.CompanyName</div>
-                        <div class="small">Vår referens: @t.OurReference</div>
-                        <p class="small mt-2 mb-0">@t.StandardText</p>
-                    </div>
-
-                    <div class="template-card-footer">
-                        <a href="/templates/edit/@t.Id" class="btn btn-edit">Ändra</a>
-                    </div>
-
+                    @if (t.Id == TemplateDefaults.StandardTemplateId)
+                    {
+                        <span class="template-badge">Standard</span>
+                    }
                 </div>
+
+                <div class="invoice-card-body">
+                    <div class="invoice-row">
+                        <span class="invoice-label">Företag</span>
+                        <span>@t.CompanyName</span>
+                    </div>
+                    <div class="invoice-row">
+                        <span class="invoice-label">Vår referens</span>
+                        <span>@t.OurReference</span>
+                    </div>
+
+                    @if (DateText(t) != null)
+                    {
+                        <div class="invoice-row">
+                            <span class="invoice-label">Gäller</span>
+                            <span>@DateText(t)</span>
+                        </div>
+                    }
+
+                    <div class="invoice-row">
+                        <span class="invoice-label">Text</span>
+                        <span>@t.StandardText</span>
+                    </div>
+                </div>
+
+                <div class="invoice-card-footer">
+                    @if (confirmArchiveId == t.Id)
+                    {
+                        <span>Arkivera mallen?</span>
+                        <button class="btn btn-cancel" @onclick="() => confirmArchiveId = null" disabled="@busy">Nej</button>
+                        <button class="btn btn-archive" @onclick="() => ArchiveAsync(t.Id)" disabled="@busy">Ja, arkivera</button>
+                    }
+                    else if (t.Status.ToString() == "Archived")
+                    {
+                        <a href="/templates/edit/@t.Id" class="btn btn-edit">Återställ</a>
+                    }
+                    else
+                    {
+                        <a href="/templates/edit/@t.Id" class="btn btn-edit">Ändra</a>
+
+                        @if (t.Id != TemplateDefaults.StandardTemplateId)
+                        {
+                            <button class="btn btn-archive" @onclick="() => confirmArchiveId = t.Id">Arkivera</button>
+                        }
+                    }
+                </div>
+
             </div>
         }
     </div>
@@ -51,9 +106,60 @@
 
 @code {
     private List<TemplateResponse> templates = new();
+    private string? errorMessage;
+    private string selectedStatus = "Active";
+    private Guid? confirmArchiveId;
+    private bool busy;
 
     protected override async Task OnInitializedAsync()
     {
-        templates = await InvoiceClient.GetTemplatesAsync();
+        templates = await InvoiceClient.GetAllTemplatesAsync();
+    }
+
+    private List<TemplateResponse> VisibleTemplates()
+    {
+        return templates.Where(t => t.Status.ToString() == selectedStatus).ToList();
+    }
+
+    private int Count(string status)
+    {
+        return templates.Count(t => t.Status.ToString() == status);
+    }
+
+    private static string? DateText(TemplateResponse t)
+    {
+        var from = t.ActiveFrom?.ToString("yyyy-MM-dd");
+        var until = t.ActiveUntil?.ToString("yyyy-MM-dd");
+
+        if (from == null && until == null)
+        {
+            return null;
+        }
+
+        if (from == null)
+        {
+            return $"t.o.m. {until}";
+        }
+
+        if (until == null)
+        {
+            return $"från {from}";
+        }
+
+        return $"{from} - {until}";
+    }
+
+    private async Task ArchiveAsync(Guid id)
+    {
+        busy = true;
+        errorMessage = await InvoiceClient.ArchiveTemplateAsync(id);
+
+        if (errorMessage == null)
+        {
+            templates = await InvoiceClient.GetAllTemplatesAsync();
+        }
+
+        confirmArchiveId = null;
+        busy = false;
     }
 }

@@ -60,15 +60,11 @@
 
     private async Task UpdateTemplate()
     {
-        var success = await InvoiceClient.UpdateTemplateAsync(TemplateId, template);
+        errorMessage = await InvoiceClient.UpdateTemplateAsync(TemplateId, template);
 
-        if (success)
+        if (errorMessage == null)
         {
             Navigation.NavigateTo("/templates");
-        }
-        else
-        {
-            errorMessage = "Det gick inte att spara ändringarna.";
         }
     }
 }

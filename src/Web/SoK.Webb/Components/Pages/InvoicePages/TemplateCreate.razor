@@ -48,15 +48,11 @@
 
     private async Task SaveTemplate()
     {
-        var success = await InvoiceClient.CreateTemplateAsync(template);
+        errorMessage = await InvoiceClient.CreateTemplateAsync(template);
 
-        if (success)
+        if (errorMessage == null)
         {
             Navigation.NavigateTo("/templates");
-        }
-        else
-        {
-            errorMessage = "Det gick inte att spara mallen.";
         }
     }
 }

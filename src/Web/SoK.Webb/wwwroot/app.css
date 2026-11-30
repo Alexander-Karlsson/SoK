@@ -185,3 +185,71 @@ body {
     color: #9b2c2c;
     border-left: 4px solid #b32121;
 }
+
+
+
+
+/* Invoice */
+
+.invoice-card {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-cream);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.invoice-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 24px;
+    background-color: var(--color-dark);
+}
+
+.invoice-card-body {
+    flex: 1;
+    padding: 12px 24px;
+}
+
+.invoice-card-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 24px;
+    background-color: var(--color-beige-dark);
+}
+
+.invoice-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 6px 0;
+}
+
+.invoice-label {
+    font-family: var(--font-heading);
+    text-transform: uppercase;
+    color: var(--color-text);
+}
+
+.invoice-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+@media (max-width: 991px) {
+    .invoice-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 575px) {
+    .invoice-grid {
+        grid-template-columns: 1fr;
+    }
+}

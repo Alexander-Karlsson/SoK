@@ -1,6 +1,8 @@
 ﻿@page "/createmachine"
 @page "/machineedit/{Id:guid}"
 @rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
 @using Bookings.Application.Bookings.DTOs.Request
 @using SoK.Webb.Clients
 @inject CatalogApiClient CatalogApiClient

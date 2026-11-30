@@ -1,4 +1,6 @@
-﻿namespace Invoices.Application.Dtos;
+﻿using Invoices.Domain.Entities;
+
+namespace Invoices.Application.Dtos;
 
 public class TemplateResponse
 {
@@ -16,4 +18,7 @@ public class TemplateResponse
     public string PrimaryColor { get; set; } = string.Empty;
     public string StandardText { get; set; } = string.Empty;
     public string OurReference { get; set; } = string.Empty;
+    public DateOnly? ActiveFrom { get; set; }
+    public DateOnly? ActiveUntil { get; set; }
+    public TemplateStatus Status { get; set; }
 }

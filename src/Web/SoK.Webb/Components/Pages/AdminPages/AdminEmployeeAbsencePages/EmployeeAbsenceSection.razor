@@ -46,8 +46,13 @@
                                     <div><dt>Anledning</dt><dd>@(string.IsNullOrWhiteSpace(a.Reason) ? "–" : a.Reason)</dd></div>
                                 </dl>
                                 <div class="admin-absence-actions">
-                                    <button class="admin-btn admin-btn-secondary" @onclick="() => StartEdit(a)">Redigera</button>
-                                    <button class="admin-btn admin-btn-danger" @onclick="() => Delete(a.Id)">Ta bort</button>
+                                    @if (CanEdit)
+                                    {
+                                        <div class="admin-absence-actions">
+                                            <button class="admin-btn admin-btn-secondary" @onclick="() => StartEdit(a)">Redigera</button>
+                                            <button class="admin-btn admin-btn-danger" @onclick="() => Delete(a.Id)">Ta bort</button>
+                                        </div>
+                                    }
                                 </div>
                             </div>
                         }
@@ -120,6 +125,8 @@
 @code {
     [Parameter, EditorRequired]
     public Guid EmployeeId { get; set; }
+    [Parameter]
+    public bool CanEdit { get; set; } = true;
 
     private List<AbsenceResponse> absences = new();
     private CreateAbsenceRequest form = new();

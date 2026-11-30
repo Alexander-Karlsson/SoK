@@ -60,3 +60,25 @@
     .admin-employee-table tbody tr:last-child td {
         border-bottom: none;
     }
+
+.admin-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+}
+
+    .admin-checkbox input[type="checkbox"] {
+        width: 1.2rem;
+        height: 1.2rem;
+        cursor: pointer;
+    }
+
+.sortable {
+    cursor: pointer;
+    user-select: none;
+}
+
+    .sortable:hover {
+        text-decoration: underline;
+    }

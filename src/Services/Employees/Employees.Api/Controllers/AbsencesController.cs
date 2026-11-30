@@ -49,6 +49,11 @@ public class AbsencesController(AbsenceService service) : ControllerBase
             return Conflict(new ErrorResponse("Den anställda har redan frånvaro under den perioden."));
         }
 
+        if (result == AbsenceResult.NotEnoughVacation)
+        {
+            return BadRequest(new ErrorResponse("Den anställda har inte tillräckligt med semesterdagar kvar."));
+        }
+
         return CreatedAtAction(nameof(GetAbsenceById), new { employeeId, id = absence!.Id }, absence);
     }
 
@@ -72,6 +77,11 @@ public class AbsencesController(AbsenceService service) : ControllerBase
             return Conflict(new ErrorResponse("Den anställda har redan frånvaro under den perioden."));
         }
 
+        if (result == AbsenceResult.NotEnoughVacation)
+        {
+            return BadRequest(new ErrorResponse("Den anställda har inte tillräckligt med semesterdagar kvar."));
+        }
+
         return Ok(absence);
     }
 
@@ -86,5 +96,18 @@ public class AbsencesController(AbsenceService service) : ControllerBase
         }
 
         return NoContent();
+    }
+
+    [HttpGet("vacation")]
+    public async Task<IActionResult> GetVacationSummary(Guid employeeId, [FromQuery] int? year)
+    {
+        var summary = await service.GetVacationSummaryAsync(employeeId, year ?? DateTime.Today.Year);
+
+        if (summary is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(summary);
     }
 }

@@ -378,3 +378,20 @@ Content-Type: application/json
   "year": 2026,
   "month": 11
 }
+
+### V1. Semester – visa saldo i år
+GET {{host}}/api/employees/{{employeeId}}/absences/vacation
+
+### V2. Semester – visa saldo för 2027
+GET {{host}}/api/employees/{{employeeId}}/absences/vacation?year=2027
+
+### V3. Semester – för lång (förväntat: 400)
+POST {{host}}/api/employees/{{employeeId}}/absences
+Content-Type: application/json
+
+{
+  "type": "Vacation",
+  "startDate": "2027-06-01",
+  "endDate": "2027-08-31",
+  "reason": "För lång semester"
+}

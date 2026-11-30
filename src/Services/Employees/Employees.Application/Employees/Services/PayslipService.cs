@@ -31,6 +31,8 @@ public class PayslipService(
 
         var absences = await absenceRepository.GetByEmployeeIdAsync(employeeId);
         var absenceDeduction = CalculateAbsenceDeduction(payroll.Salary, absences, request.Year, request.Month);
+        var lastDay = new DateOnly(request.Year, request.Month, 1).AddMonths(1).AddDays(-1);
+        var vacationUsed = CountVacationDaysUntil(absences, request.Year, lastDay);
 
         var gross = payroll.Salary + request.Bonus - absenceDeduction - request.OtherDeductions;
         if (gross < 0) gross = 0;
@@ -51,7 +53,8 @@ public class PayslipService(
             GrossSalary = gross,
             TaxAmount = tax,
             NetSalary = gross - tax,
-            PaymentDate = new DateOnly(request.Year, request.Month, 25) // förenklat: alltid den 25:e
+            PaymentDate = new DateOnly(request.Year, request.Month, 25), //  alltid den 25:e i varje månad
+            VacationDaysRemaining = employee.VacationDaysPerYear - vacationUsed
         };
 
         var created = await repository.AddAsync(payslip);
@@ -151,6 +154,24 @@ public class PayslipService(
         return response;
     }
 
+    // Räknar semesterdagar (vardagar) från årets början till och med sista dagen i månaden
+    private static int CountVacationDaysUntil(List<Absence> absences, int year, DateOnly lastDay)
+    {
+        var count = 0;
+
+        foreach (var absence in absences.Where(a => a.AbsenceType == AbsenceType.Vacation))
+        {
+            for (var date = absence.StartDate; date <= absence.EndDate; date = date.AddDays(1))
+            {
+                if (date.Year != year || date > lastDay) continue;
+                if (date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday) continue;
+                count++;
+            }
+        }
+
+        return count;
+    }
+
     private static PayslipResponse ToResponse(Payslip p) => new()
     {
         Id = p.Id,
@@ -165,6 +186,7 @@ public class PayslipService(
         GrossSalary = p.GrossSalary,
         TaxAmount = p.TaxAmount,
         NetSalary = p.NetSalary,
-        PaymentDate = p.PaymentDate
+        PaymentDate = p.PaymentDate,
+        VacationDaysRemaining = p.VacationDaysRemaining
     };
 }

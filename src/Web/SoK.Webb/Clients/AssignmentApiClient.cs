@@ -1,8 +1,9 @@
-﻿using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Net;
-using Bookings.Application.Bookings.DTOs.Request;
+﻿using Bookings.Application.Bookings.DTOs.Request;
 using Bookings.Application.Bookings.DTOs.Response;
+using System.Globalization;
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace SoK.Webb.Clients;
 
@@ -128,5 +129,14 @@ public class AssignmentApiClient(HttpClient httpClient)
                 => await response.Content.ReadAsStringAsync(),
             _ => "Något gick fel, försök igen."
         };
+    }
+
+    public async Task<List<EmployeeTimeEntryResponse>> GetTimeForEmployeeAsync(Guid employeeId, DateOnly from, DateOnly to)
+    {
+        var fromText = from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var toText = to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        return await httpClient.GetFromJsonAsync<List<EmployeeTimeEntryResponse>>(
+            $"api/bookings/time?employeeId={employeeId}&from={fromText}&to={toText}", jsonOptions) ?? [];
     }
 }

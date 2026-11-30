@@ -155,4 +155,16 @@ public class BookingRepository(BookingDbContext context) : IBookingRepository
                   select t)
             .AsNoTracking()
             .ToListAsync();
+
+    public async Task<IReadOnlyList<EmployeeTimeEntryResponse>> GetTimeEntriesForEmployeeAsync(Guid employeeId, DateOnly fromDate, DateOnly toDate)
+    => await (from t in context.TimeEntries
+              join bs in context.BookingServices on t.BookingServiceId equals bs.Id
+              join b in context.Bookings on bs.BookingId equals b.Id
+              where t.EmployeeId == employeeId
+                 && t.WorkDate >= fromDate
+                 && t.WorkDate <= toDate
+              orderby t.WorkDate, t.CreatedAt
+              select new EmployeeTimeEntryResponse(t.Id, b.Id, b.StartsAt, bs.ServiceId, bs.Name, t.WorkDate, t.Hours, t.Note))
+            .AsNoTracking()
+            .ToListAsync();
 }

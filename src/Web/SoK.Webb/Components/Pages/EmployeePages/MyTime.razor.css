@@ -1,0 +1,91 @@
+/* CSS for MyTime component */
+.time-week-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+}
+
+.time-week-label {
+    display: flex;
+    flex-direction: column;
+    min-width: 11rem;
+    text-align: center;
+}
+
+    .time-week-label span {
+        font-size: 0.9rem;
+        color: #6b665e;
+    }
+
+.time-table-wrapper {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid #e2ddd5;
+    border-radius: 10px;
+}
+
+.time-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+    .time-table th,
+    .time-table td {
+        padding: 0.7rem 0.85rem;
+        border-bottom: 1px solid #eee8df;
+        white-space: nowrap;
+    }
+
+    .time-table thead th {
+        background: var(--color-dark);
+        color: var(--color-text-menu);
+        font-weight: 600;
+        text-align: left;
+    }
+
+    .time-table tfoot th {
+        border-top: 2px solid var(--color-dark);
+        border-bottom: none;
+        font-weight: 700;
+    }
+
+.time-day,
+.time-sum {
+    text-align: center !important;
+    min-width: 3.5rem;
+}
+
+    .time-day small {
+        display: block;
+        font-weight: 400;
+        opacity: 0.75;
+    }
+
+.time-sum {
+    font-weight: 700;
+}
+
+.time-today {
+    background: rgba(184, 137, 26, 0.12);
+}
+
+.time-table thead th.time-today {
+    background: var(--color-yellow);
+    color: var(--color-dark);
+}
+
+.time-over {
+    color: var(--color-red);
+}
+
+.time-service {
+    display: block;
+    font-weight: 600;
+}
+
+.time-booking {
+    color: #6b665e;
+}

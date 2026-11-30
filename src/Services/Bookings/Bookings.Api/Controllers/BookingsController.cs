@@ -222,4 +222,18 @@ public class BookingsController(BookingAppService service) : ControllerBase
             return Conflict(ex.Message);
         }
     }
+
+    [HttpGet("time")]
+    public async Task<IActionResult> GetTimeForEmployee(
+    [FromQuery] Guid employeeId, [FromQuery] DateOnly from, [FromQuery] DateOnly to)
+    {
+        try
+        {
+            return Ok(await service.GetTimeForEmployeeAsync(employeeId, from, to));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
 }

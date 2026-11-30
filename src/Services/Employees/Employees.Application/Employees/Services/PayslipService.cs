@@ -126,6 +126,31 @@ public class PayslipService(
         }
     }
 
+    public async Task<PayrollRunResponse> RunPayrollAsync(int year, int month)
+    {
+        var response = new PayrollRunResponse();
+        var today = DateTime.Today;
+        var employees = await employeeRepository.GetAllAsync();
+
+        foreach (var employee in employees)
+        {
+            // Hoppa över inaktiva och de som har slutat
+            if (!employee.IsActive) continue;
+            if (employee.EmploymentEndDate is not null && employee.EmploymentEndDate < today) continue;
+
+            var request = new CreatePayslipRequest { Year = year, Month = month };
+            var (result, _) = await CreatePayslipAsync(employee.Id, request);
+
+            var name = $"{employee.FirstName} {employee.LastName}";
+
+            if (result == PayslipResult.Ok) response.Created++;
+            else if (result == PayslipResult.AlreadyExists) response.AlreadyExists.Add(name);
+            else if (result == PayslipResult.PayrollNotFound) response.MissingPayroll.Add(name);
+        }
+
+        return response;
+    }
+
     private static PayslipResponse ToResponse(Payslip p) => new()
     {
         Id = p.Id,

@@ -33,4 +33,15 @@ public class PayslipApiClient(HttpClient httpClient)
         var response = await httpClient.DeleteAsync($"api/employees/{employeeId}/payslips/{id}");
         return response.IsSuccessStatusCode;
     }
+
+    public async Task<PayrollRunResponse?> RunPayrollAsync(int year, int month)
+    {
+        var response = await httpClient.PostAsJsonAsync(
+            "api/payroll-runs", new CreatePayslipRequest { Year = year, Month = month });
+
+        if (!response.IsSuccessStatusCode)
+            return null;
+
+        return await response.Content.ReadFromJsonAsync<PayrollRunResponse>();
+    }
 }

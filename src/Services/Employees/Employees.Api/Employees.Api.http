@@ -369,3 +369,12 @@ DELETE {{host}}/api/employees/{{employeeId}}/payslips/{{createPayslip.response.b
 
 ### P11. Lönespec – ta bort P1 igen (förväntat: 404)
 DELETE {{host}}/api/employees/{{employeeId}}/payslips/{{createPayslip.response.body.$.id}}
+
+### R1 – Kör lön för november 2026
+POST {{host}}/api/payroll-runs
+Content-Type: application/json
+
+{
+  "year": 2026,
+  "month": 11
+}

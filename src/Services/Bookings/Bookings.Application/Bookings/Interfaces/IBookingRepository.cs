@@ -21,4 +21,6 @@ public interface IBookingRepository
     Task AddTimeEntryAsync(TimeEntry entry);
     Task<decimal> GetReportedHoursAsync(Guid employeeId, DateOnly workDate);
     Task<IReadOnlyList<TimeEntry>> GetTimeEntriesForBookingAsync(Guid bookingId);
+    Task<bool> TryFinishServiceAsync(Guid bookingId, Guid serviceId, Guid employeeId, DateTime finishedAt);
+    Task<bool> TryReopenServiceAsync(Guid bookingId, Guid serviceId, Guid employeeId);
 }

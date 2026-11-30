@@ -403,3 +403,27 @@ GET {{Bookings.Api_HostAddress}}/api/bookings/{{bookingId}}/time
 
 ### Rapporterad tid för bokning som inte finns: ska ge 404
 GET {{Bookings.Api_HostAddress}}/api/bookings/00000000-0000-0000-0000-000000000001/time
+
+### Klarmarkera: ska ge 204
+POST {{Bookings.Api_HostAddress}}/api/bookings/{{bookingId}}/services/{{serviceId}}/finish
+Content-Type: application/json
+
+{ "employeeId": "{{employeeId}}" }
+
+### Klarmarkera igen: ska ge 409
+POST {{Bookings.Api_HostAddress}}/api/bookings/{{bookingId}}/services/{{serviceId}}/finish
+Content-Type: application/json
+
+{ "employeeId": "{{employeeId}}" }
+
+### Ångra klarmarkering: ska ge 204
+POST {{Bookings.Api_HostAddress}}/api/bookings/{{bookingId}}/services/{{serviceId}}/reopen
+Content-Type: application/json
+
+{ "employeeId": "{{employeeId}}" }
+
+### Ångra igen: ska ge 409, inte klarmarkerat
+POST {{Bookings.Api_HostAddress}}/api/bookings/{{bookingId}}/services/{{serviceId}}/reopen
+Content-Type: application/json
+
+{ "employeeId": "{{employeeId}}" }

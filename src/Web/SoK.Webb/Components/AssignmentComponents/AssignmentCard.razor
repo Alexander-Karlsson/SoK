@@ -40,45 +40,62 @@
             <p class="admin-alert admin-alert-error">@error</p>
         }
 
-        @if (HasStarted)
+        @if (Assignment.FinishedAt is not null)
         {
-            <div class="assignment-report">
-                <label>
-                    Datum
-                    <input type="date" @bind="workDate"
-                           min="@FirstDay.ToString("yyyy-MM-dd")"
-                           max="@LastReportDay.ToString("yyyy-MM-dd")" />
-                </label>
-                <label>
-                    Timmar
-                    <input type="number" min="0.5" max="24" step="0.5" @bind="hours" />
-                </label>
-                <label class="assignment-report-note">
-                    Anteckning (valfri)
-                    <input maxlength="500" @bind="note" />
-                </label>
-                <button class="admin-btn admin-btn-primary" @onclick="ReportAsync" disabled="@busy">
-                    Rapportera
-                </button>
+            <div class="assignment-finished-row">
+                <p class="assignment-finished">✓ Klarmarkerad @Assignment.FinishedAt.Value.ToLocalTime().ToString("yyyy-MM-dd")</p>
+                <button class="admin-btn admin-btn-secondary" @onclick="ReopenAsync" disabled="@busy">Ångra</button>
             </div>
         }
         else
         {
-            <p class="empty">Uppdraget har inte börjat. Du kan rapportera tid från @FirstDay.ToString("yyyy-MM-dd").</p>
-        }
-
-        <div class="assignment-release">
-            @if (confirmRelease)
+            @if (HasStarted)
             {
-                <span>Lämna uppdraget? Rapporterad tid ligger kvar.</span>
-                <button class="admin-btn admin-btn-secondary" @onclick="() => confirmRelease = false" disabled="@busy">Nej</button>
-                <button class="admin-btn admin-btn-danger" @onclick="ReleaseAsync" disabled="@busy">Ja, lämna</button>
+                <div class="assignment-report">
+                    <label>
+                        Datum
+                        <input type="date" @bind="workDate"
+                               min="@FirstDay.ToString("yyyy-MM-dd")"
+                               max="@LastReportDay.ToString("yyyy-MM-dd")" />
+                    </label>
+                    <label>
+                        Timmar
+                        <input type="number" min="0.5" max="24" step="0.5" @bind="hours" />
+                    </label>
+                    <label class="assignment-report-note">
+                        Anteckning (valfri)
+                        <input maxlength="500" @bind="note" />
+                    </label>
+                    <button class="admin-btn admin-btn-primary" @onclick="ReportAsync" disabled="@busy">
+                        Rapportera
+                    </button>
+                </div>
             }
             else
             {
-                <button class="admin-btn admin-btn-secondary" @onclick="() => confirmRelease = true">Lämna uppdrag</button>
+                <p class="empty">Uppdraget har inte börjat. Du kan rapportera tid från @FirstDay.ToString("yyyy-MM-dd").</p>
             }
-        </div>
+
+            <div class="assignment-release">
+                @if (confirmFinish)
+                {
+                    <span>Klarmarkera? Du kan inte rapportera mer tid efteråt.</span>
+                    <button class="admin-btn admin-btn-secondary" @onclick="() => confirmFinish = false" disabled="@busy">Nej</button>
+                    <button class="admin-btn admin-btn-primary" @onclick="FinishAsync" disabled="@busy">Ja, klar</button>
+                }
+                else if (confirmRelease)
+                {
+                    <span>Lämna uppdraget? Rapporterad tid ligger kvar.</span>
+                    <button class="admin-btn admin-btn-secondary" @onclick="() => confirmRelease = false" disabled="@busy">Nej</button>
+                    <button class="admin-btn admin-btn-danger" @onclick="ReleaseAsync" disabled="@busy">Ja, lämna</button>
+                }
+                else
+                {
+                    <button class="admin-btn admin-btn-secondary" @onclick="() => confirmRelease = true">Lämna uppdrag</button>
+                    <button class="admin-btn admin-btn-primary" @onclick="() => confirmFinish = true">Klarmarkera</button>
+                }
+            </div>
+        }
     }
 </section>
 
@@ -93,6 +110,7 @@
     private string? note;
     private bool busy;
     private bool confirmRelease;
+    private bool confirmFinish;
     private string? error;
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
@@ -144,6 +162,27 @@
         error = await AssignmentApiClient.ReleaseServiceAsync(Assignment.BookingId, Assignment.ServiceId!.Value, EmployeeId);
         busy = false;
         confirmRelease = false;
+
+        if (error is null)
+            await OnChanged.InvokeAsync();
+    }
+
+    private async Task FinishAsync()
+    {
+        busy = true;
+        error = await AssignmentApiClient.FinishServiceAsync(Assignment.BookingId, Assignment.ServiceId!.Value, EmployeeId);
+        busy = false;
+        confirmFinish = false;
+
+        if (error is null)
+            await OnChanged.InvokeAsync();
+    }
+
+    private async Task ReopenAsync()
+    {
+        busy = true;
+        error = await AssignmentApiClient.ReopenServiceAsync(Assignment.BookingId, Assignment.ServiceId!.Value, EmployeeId);
+        busy = false;
 
         if (error is null)
             await OnChanged.InvokeAsync();

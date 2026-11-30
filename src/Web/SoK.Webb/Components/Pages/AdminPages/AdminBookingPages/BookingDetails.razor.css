@@ -71,6 +71,27 @@
     gap: 1rem;
 }
 
+.booking-items li.booking-service {
+    display: block;
+}
+
+.booking-service-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.booking-service-sub {
+    margin-top: 0.25rem;
+    font-size: 0.9rem;
+    color: #6b665e;
+}
+
+.booking-warnings ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+}
+
 .booking-template {
     display: flex;
     flex-direction: column;

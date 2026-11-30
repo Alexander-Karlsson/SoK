@@ -94,4 +94,39 @@ public class AssignmentApiClient(HttpClient httpClient)
         return await response.Content.ReadFromJsonAsync<List<ServiceTimeResponse>>(jsonOptions);
     }
 
+    public async Task<string?> FinishServiceAsync(Guid bookingId, Guid serviceId, Guid employeeId)
+    {
+        var response = await httpClient.PostAsJsonAsync($"api/bookings/{bookingId}/services/{serviceId}/finish",
+            new FinishServiceRequest { EmployeeId = employeeId },
+            jsonOptions);
+
+        if (response.IsSuccessStatusCode)
+            return null;
+
+        return response.StatusCode switch
+        {
+            HttpStatusCode.NotFound => "Uppdraget finns inte längre.",
+            HttpStatusCode.BadRequest or HttpStatusCode.Conflict
+                => await response.Content.ReadAsStringAsync(),
+            _ => "Något gick fel, försök igen."
+        };
+    }
+
+    public async Task<string?> ReopenServiceAsync(Guid bookingId, Guid serviceId, Guid employeeId)
+    {
+        var response = await httpClient.PostAsJsonAsync($"api/bookings/{bookingId}/services/{serviceId}/reopen",
+            new ReopenServiceRequest { EmployeeId = employeeId },
+            jsonOptions);
+
+        if (response.IsSuccessStatusCode)
+            return null;
+
+        return response.StatusCode switch
+        {
+            HttpStatusCode.NotFound => "Uppdraget finns inte längre.",
+            HttpStatusCode.BadRequest or HttpStatusCode.Conflict
+                => await response.Content.ReadAsStringAsync(),
+            _ => "Något gick fel, försök igen."
+        };
+    }
 }

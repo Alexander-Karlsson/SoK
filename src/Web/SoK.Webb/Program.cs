@@ -5,6 +5,7 @@ using SoK.Webb.Components;
 using SoK.Webb.Components.Account;
 using SoK.Webb.Data;
 using SoK.Webb.Clients;
+using SoK.Webb.Services.Customers;
 
 namespace SoK.Webb;
 
@@ -17,6 +18,15 @@ public class Program
         // Add services to the container.
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
+        
+        builder.Services.AddHttpClient<ICustomerApiClient, CustomerApiClient>(
+            client =>
+            {
+                client.BaseAddress = new Uri(
+                    builder.Configuration["ApiSettings:Customers"]
+                    ?? throw new InvalidOperationException(
+                        "Customers API address is missing."));
+            });
 
         // Add HttpClient services for API clients
         //Invoices
@@ -81,6 +91,7 @@ public class Program
             {
                 options.SignIn.RequireConfirmedAccount = true;
                 options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
+                options.User.AllowedUserNameCharacters += "åÅäÄöÖ";
             })
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<ApplicationDbContext>()

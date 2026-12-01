@@ -135,7 +135,7 @@ else
 
                 <div class="text-end">
                     <div>Summa exkl. moms: @invoice.AmountExclVat.ToString("#,0.##") kr</div>
-                    <div>Moms: (@VatPercent() %): @invoice.VatAmount.ToString("#,0.##") kr</div>
+                    <div>Moms (@VatPercent().ToString("0") %): @invoice.VatAmount.ToString("#,0.##") kr</div>
                     <div class="fs-4 fw-bold">Att betala: @invoice.TotalAmount.ToString("#,0.##") kr</div>
                 </div>
 

@@ -28,6 +28,11 @@ public class InvoiceService(IInvoiceRepository repo, ITemplateRepository templat
             throw new ArgumentException("Fakturamallen finns inte");
         }
 
+        if (TemplateService.ToResponse(template).Status != TemplateStatus.Active)
+        {
+            throw new ArgumentException("Fakturamallen är inte aktiv");
+        }
+
         var customer = await customerClient.GetByIdAsync(request.CustomerId);
         if (customer == null)
         {

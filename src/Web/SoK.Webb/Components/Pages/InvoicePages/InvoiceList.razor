@@ -1,7 +1,9 @@
 ﻿@page "/invoices"
+@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 @using Microsoft.AspNetCore.Authorization
 @using Invoices.Application.Dtos
+@using Invoices.Domain.Entities
 @using SoK.Webb.Clients
 @using SoK.Webb.Components.InvoiceComponents
 @inject InvoiceApiClient InvoiceClient
@@ -17,8 +19,35 @@
             <div class="alert alert-danger">@errorMessage</div>
         }
 
+        <div class="d-flex gap-2 flex-wrap mb-4">
+            <InvoiceTabComponent Text="Utkast"
+                                 Count="@Count(InvoiceStatus.Draft)"
+                                 IsActive="@(selectedStatus == InvoiceStatus.Draft)"
+                                 OnClick="() => selectedStatus = InvoiceStatus.Draft" />
+
+            <InvoiceTabComponent Text="Skickade"
+                                 Count="@Count(InvoiceStatus.Sent)"
+                                 IsActive="@(selectedStatus == InvoiceStatus.Sent)"
+                                 OnClick="() => selectedStatus = InvoiceStatus.Sent" />
+
+            <InvoiceTabComponent Text="Förfallna"
+                                 Count="@Count(InvoiceStatus.Overdue)"
+                                 IsActive="@(selectedStatus == InvoiceStatus.Overdue)"
+                                 OnClick="() => selectedStatus = InvoiceStatus.Overdue" />
+
+            <InvoiceTabComponent Text="Betalda – arkiv"
+                                 Count="@Count(InvoiceStatus.Paid)"
+                                 IsActive="@(selectedStatus == InvoiceStatus.Paid)"
+                                 OnClick="() => selectedStatus = InvoiceStatus.Paid" />
+        </div>
+
+        @if (VisibleInvoices().Count == 0)
+        {
+            <p>Inga fakturor här!</p>
+        }
+
         <div class="invoice-grid">
-            @foreach (var i in Invoice)
+            @foreach (var i in VisibleInvoices())
             {
                 <InvoiceCardComponent Invoice="i" />
             }
@@ -30,6 +59,8 @@
     private List<InvoiceResponse> Invoice { get; set; } = new();
     private string? errorMessage;
 
+    private InvoiceStatus selectedStatus = InvoiceStatus.Draft;
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -40,5 +71,15 @@
         {
             errorMessage = "Kunde inte hämta fakturor.";
         }
+    }
+
+    private List<InvoiceResponse> VisibleInvoices()
+    {
+        return Invoice.Where(i => i.Status == selectedStatus).ToList();
+    }
+
+    private int Count(InvoiceStatus status)
+    {
+        return Invoice.Count(i => i.Status == status);
     }
 }

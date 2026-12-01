@@ -1,9 +1,14 @@
 ﻿@page "/invoices/{Id:guid}"
 @rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin,Customer")]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using SoK.Webb.Data
 @using Invoices.Application.Dtos
 @using SoK.Webb.Clients
 @using SoK.Webb.Components.InvoiceComponents
 @inject InvoiceApiClient InvoiceClient
+@inject UserManager<ApplicationUser> UserManager
 
 <PageTitle>Faktura</PageTitle>
 
@@ -16,18 +21,21 @@ else
     <div class="container py-4 invoice-page">
 
         <div class="d-flex justify-content-between align-items-center d-print-none mb-3">
-            <a href="/invoices" class="btn btn-back">Tillbaka</a>
+            <a href="@(isAdmin ? "/invoices" : "/mina-sidor/fakturor")" class="btn btn-back">Tillbaka</a>
 
             <div class="d-flex align-items-center gap-2">
                 <InvoiceStatusBadgeComponent Status="invoice.Status" Text="@invoice.StatusText" />
 
-                @if (invoice.CanMarkAsSent)
+                @if (isAdmin)
                 {
-                    <button class="btn btn-status" @onclick='() => ChangeStatus("Sent")'>Markera som skickad</button>
-                }
-                @if (invoice.CanMarkAsPaid)
-                {
-                    <button class="btn btn-status" @onclick='() => ChangeStatus("Paid")'>Markera som betald</button>
+                    @if (invoice.CanMarkAsSent)
+                    {
+                        <button class="btn btn-status" @onclick='() => ChangeStatus("Sent")'>Markera som skickad</button>
+                    }
+                    @if (invoice.CanMarkAsPaid)
+                    {
+                        <button class="btn btn-status" @onclick='() => ChangeStatus("Paid")'>Markera som betald</button>
+                    }
                 }
 
                 <button class="btn btn-print" onclick="window.print()">Skriv ut</button>
@@ -153,13 +161,29 @@ else
 
 @code {
     [Parameter] public Guid Id { get; set; }
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthState { get; set; } = default!;
 
     private InvoiceResponse? invoice;
     private string? errorMessage;
+    private bool isAdmin;
 
     protected override async Task OnInitializedAsync()
     {
+        var state = await AuthState;
+        isAdmin = state.User.IsInRole("Admin");
+
         invoice = await InvoiceClient.GetByIdAsync(Id);
+
+        if (!isAdmin && invoice != null)
+        {
+            var user = await UserManager.GetUserAsync(state.User);
+
+            if (user?.CustomerId != invoice.CustomerId)
+            {
+                invoice = null;
+            }
+        }
     }
 
     private async Task ChangeStatus(string newStatus)

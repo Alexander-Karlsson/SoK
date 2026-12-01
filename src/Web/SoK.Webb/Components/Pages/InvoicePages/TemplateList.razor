@@ -5,6 +5,7 @@
 @using Invoices.Application.Dtos
 @using Invoices.Application.Helpers
 @using SoK.Webb.Clients
+@using SoK.Webb.Components.InvoiceComponents
 @inject InvoiceApiClient InvoiceClient
 
 <PageTitle>Fakturamallar</PageTitle>
@@ -21,19 +22,21 @@
         <div class="alert alert-danger">@errorMessage</div>
     }
 
-    <div class="template-tabs mb-4">
-        <button class="btn template-tab @(selectedStatus == "Active" ? "active" : "")"
-                @onclick='() => selectedStatus = "Active"'>
-            Aktiva (@Count("Active"))
-        </button>
-        <button class="btn template-tab @(selectedStatus == "Upcoming" ? "active" : "")"
-                @onclick='() => selectedStatus = "Upcoming"'>
-            Kommande (@Count("Upcoming"))
-        </button>
-        <button class="btn template-tab @(selectedStatus == "Archived" ? "active" : "")"
-                @onclick='() => selectedStatus = "Archived"'>
-            Arkiverade (@Count("Archived"))
-        </button>
+    <div class="d-flex gap-2 flex-wrap mb-4">
+        <InvoiceTabComponent Text="Aktiva"
+                             Count="@Count("Active")"
+                             IsActive="@(selectedStatus == "Active")"
+                             OnClick='() => selectedStatus = "Active"' />
+
+        <InvoiceTabComponent Text="Kommande"
+                             Count="@Count("Upcoming")"
+                             IsActive="@(selectedStatus == "Upcoming")"
+                             OnClick='() => selectedStatus = "Upcoming"' />
+
+        <InvoiceTabComponent Text="Arkiverade"
+                             Count="@Count("Archived")"
+                             IsActive="@(selectedStatus == "Archived")"
+                             OnClick='() => selectedStatus = "Archived"' />
     </div>
 
     @if (VisibleTemplates().Count == 0)

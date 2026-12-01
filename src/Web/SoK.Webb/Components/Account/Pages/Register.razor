@@ -7,6 +7,8 @@
 @using Microsoft.AspNetCore.WebUtilities
 @using SoK.Webb.Data
 @using SoK.Webb.Services.Customers.Enums
+@using SoK.Webb.Services.Customers
+@using SoK.Webb.Services.Customers.DTOs
 
 @inject UserManager<ApplicationUser> UserManager
 @inject IUserStore<ApplicationUser> UserStore
@@ -15,6 +17,7 @@
 @inject ILogger<Register> Logger
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
+@inject ICustomerApiClient CustomerApiClient
 
 <PageTitle>Register</PageTitle>
 
@@ -188,13 +191,140 @@
         var emailStore = GetEmailStore();
         await emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
         var result = await UserManager.CreateAsync(user, Input.Password);
-
+        
         if (!result.Succeeded)
         {
             identityErrors = result.Errors;
             return;
         }
+        
+        var customerRequest = new CreateCustomerRequest
+        {
+            CustomerType = Input.CustomerType,
 
+            FirstName = Input.CustomerType == CustomerType.PrivatePerson
+                ? Input.FirstName : null,
+
+            LastName = Input.CustomerType == CustomerType.PrivatePerson
+                ? Input.LastName : null,
+
+            CompanyName = Input.CustomerType == CustomerType.Company
+                ? Input.CompanyName : null,
+
+            OrganisationNumber = Input.CustomerType == CustomerType.Company
+                ? Input.OrganisationNumber : null,
+
+            ContactPerson = Input.CustomerType == CustomerType.Company
+                ? Input.ContactPerson : null,
+
+            Address = Input.Address,
+            PostalCode = Input.PostalCode,
+            City = Input.City,
+            Phone = Input.Phone,
+            Email = Input.Email
+        };
+
+        CustomerResponseDto customer;
+
+        try
+        {
+            customer = await CustomerApiClient
+                .CreateCustomerAsync(customerRequest);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex,
+                "Failed to create customer for user {UserId}.",
+                user.Id);
+
+            var deleteResult = await UserManager.DeleteAsync(user);
+
+            if (!deleteResult.Succeeded)
+            {
+                Logger.LogError(
+                    "Failed to roll back user {UserId}.",
+                    user.Id);
+            }
+
+            identityErrors = new[]
+            {
+                new IdentityError
+                {
+                    Description = "Customer registration failed. Please try again."
+                }
+            };
+
+            return;
+        }
+
+        user.CustomerId = customer.Id;
+
+        var updateResult = await UserManager.UpdateAsync(user);
+
+        if (!updateResult.Succeeded)
+        {
+            Logger.LogError(
+                "Failed to link customer {CustomerId} to user {UserId}.",
+                customer.Id,
+                user.Id);
+
+            try
+            {
+                await CustomerApiClient.DeleteCustomerAsync(customer.Id);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex,
+                    "Failed to roll back customer {CustomerId}.",
+                    customer.Id);
+            }
+
+            var deleteResult = await UserManager.DeleteAsync(user);
+
+            if (!deleteResult.Succeeded)
+            {
+                Logger.LogError(
+                    "Failed to roll back user {UserId}.",
+                    user.Id);
+            }
+
+            identityErrors = updateResult.Errors;
+            return;
+        }
+        
+        var roleResult = await UserManager.AddToRoleAsync(
+            user, "Customer");
+
+        if (!roleResult.Succeeded)
+        {
+            Logger.LogError(
+                "Failed to assign Customer role to user {UserId}.",
+                user.Id);
+
+            try
+            {
+                await CustomerApiClient.DeleteCustomerAsync(customer.Id);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex,
+                    "Failed to roll back customer {CustomerId}.",
+                    customer.Id);
+            }
+
+            var deleteResult = await UserManager.DeleteAsync(user);
+
+            if (!deleteResult.Succeeded)
+            {
+                Logger.LogError(
+                    "Failed to roll back user {UserId}.",
+                    user.Id);
+            }
+
+            identityErrors = roleResult.Errors;
+            return;
+        }
+        
         Logger.LogInformation("User created a new account with password.");
 
         var userId = await UserManager.GetUserIdAsync(user);

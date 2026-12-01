@@ -427,3 +427,12 @@ POST {{Bookings.Api_HostAddress}}/api/bookings/{{bookingId}}/services/{{serviceI
 Content-Type: application/json
 
 { "employeeId": "{{employeeId}}" }
+
+### Tidsregistrering för en vecka: ska ge raderna du rapporterat
+GET {{Bookings.Api_HostAddress}}/api/bookings/time?employeeId={{employeeId}}&from=2026-11-23&to=2026-11-29
+
+### Tidsregistrering utan anställd: ska ge 400
+GET {{Bookings.Api_HostAddress}}/api/bookings/time?from=2026-11-23&to=2026-11-29
+
+### Slut före start: ska ge 400
+GET {{Bookings.Api_HostAddress}}/api/bookings/time?employeeId={{employeeId}}&from=2026-11-29&to=2026-11-23

@@ -449,4 +449,18 @@ public class BookingAppService(IBookingRepository repo, IMachineRepository machi
             })
             .ToList();
     }
+
+    public async Task<IReadOnlyList<EmployeeTimeEntryResponse>> GetTimeForEmployeeAsync(Guid employeeId, DateOnly from, DateOnly to)
+    {
+        if (employeeId == Guid.Empty)
+            throw new ArgumentException("En anställd måste anges.");
+
+        if (to < from)
+            throw new ArgumentException("Slutdatum kan inte vara före startdatum.");
+
+        if (to.DayNumber - from.DayNumber > 62)
+            throw new ArgumentException("Perioden får vara högst två månader.");
+
+        return await repo.GetTimeEntriesForEmployeeAsync(employeeId, from, to);
+    }
 }

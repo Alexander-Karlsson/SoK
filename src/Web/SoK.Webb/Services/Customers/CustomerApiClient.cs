@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -32,5 +33,19 @@ public class CustomerApiClient(HttpClient httpClient)
                        cancellationToken)
                ?? throw new InvalidOperationException(
                    "Customers API returned empty response.");
+    }
+    
+    public async Task DeleteCustomerAsync(
+        Guid customerId,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.DeleteAsync(
+            $"api/customers/{customerId}",
+            cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return;
+
+        response.EnsureSuccessStatusCode();
     }
 }

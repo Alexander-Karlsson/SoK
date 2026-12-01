@@ -7,4 +7,8 @@ public interface ICustomerApiClient
     Task<CustomerResponseDto> CreateCustomerAsync(
         CreateCustomerRequest request,
         CancellationToken cancellationToken = default);
+    
+    Task DeleteCustomerAsync(
+        Guid customerId,
+        CancellationToken cancellationToken = default);
 }

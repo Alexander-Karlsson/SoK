@@ -11,4 +11,8 @@ public interface ICustomerApiClient
     Task DeleteCustomerAsync(
         Guid customerId,
         CancellationToken cancellationToken = default);
+    
+    Task <List<CustomerResponseDto>> GetAllCustomersAsync(
+        CancellationToken cancellationToken = default);
+    
 }

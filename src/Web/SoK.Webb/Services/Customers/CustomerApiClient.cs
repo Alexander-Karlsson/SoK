@@ -48,4 +48,18 @@ public class CustomerApiClient(HttpClient httpClient)
 
         response.EnsureSuccessStatusCode();
     }
+
+    public async Task<List<CustomerResponseDto>> GetAllCustomersAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.GetAsync(
+            "api/Customers",
+            cancellationToken);
+        
+        return await response.Content
+                   .ReadFromJsonAsync<List<CustomerResponseDto>>(
+                       JsonOptions,
+                       cancellationToken)
+               ?? throw new InvalidOperationException(
+                   "Customers API returned an empty response.");
+    }
 }

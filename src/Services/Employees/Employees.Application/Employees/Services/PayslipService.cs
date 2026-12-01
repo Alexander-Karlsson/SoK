@@ -2,7 +2,6 @@
 using Employees.Application.Employees.Interfaces;
 using Employees.Domain.Entities;
 using Employees.Domain.Enums;
-using Employees.Infrastructure;
 
 namespace Employees.Application.Employees.Services;
 
@@ -16,7 +15,7 @@ public class PayslipService(
     private const decimal WorkDaysPerMonth = 21m;
 
     public async Task<(PayslipResult Result, PayslipResponse? Payslip)> CreatePayslipAsync(
-        Guid employeeId, CreatePayslipRequest request)
+    Guid employeeId, CreatePayslipRequest request)
     {
         var employee = await employeeRepository.GetByIdAsync(employeeId);
         if (employee is null)
@@ -29,9 +28,20 @@ public class PayslipService(
         if (await repository.ExistsAsync(employeeId, request.Year, request.Month))
             return (PayslipResult.AlreadyExists, null);
 
+        // Ingen lön för månader innan anställningen började eller efter att den slutat
+        var firstDay = new DateOnly(request.Year, request.Month, 1);
+        var lastDay = firstDay.AddMonths(1).AddDays(-1);
+        var startDate = DateOnly.FromDateTime(employee.EmploymentDate);
+
+        if (startDate > lastDay)
+            return (PayslipResult.NotEmployed, null);
+
+        if (employee.EmploymentEndDate is not null &&
+            DateOnly.FromDateTime(employee.EmploymentEndDate.Value) < firstDay)
+            return (PayslipResult.NotEmployed, null);
+
         var absences = await absenceRepository.GetByEmployeeIdAsync(employeeId);
         var absenceDeduction = CalculateAbsenceDeduction(payroll.Salary, absences, request.Year, request.Month);
-        var lastDay = new DateOnly(request.Year, request.Month, 1).AddMonths(1).AddDays(-1);
         var vacationUsed = CountVacationDaysUntil(absences, request.Year, lastDay);
 
         var gross = payroll.Salary + request.Bonus - absenceDeduction - request.OtherDeductions;
@@ -53,7 +63,7 @@ public class PayslipService(
             GrossSalary = gross,
             TaxAmount = tax,
             NetSalary = gross - tax,
-            PaymentDate = new DateOnly(request.Year, request.Month, 25), //  alltid den 25:e i varje månad
+            PaymentDate = new DateOnly(request.Year, request.Month, 25), // alltid den 25:e i varje månad
             VacationDaysRemaining = employee.VacationDaysPerYear - vacationUsed
         };
 

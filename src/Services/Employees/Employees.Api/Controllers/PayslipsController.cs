@@ -49,6 +49,11 @@ public class PayslipsController(PayslipService service) : ControllerBase
             return Conflict(new ErrorResponse("Det finns redan en lönespecifikation för den månaden."));
         }
 
+        if (result == PayslipResult.NotEmployed)
+        {
+            return BadRequest(new ErrorResponse("Den anställda var inte anställd den månaden."));
+        }
+
         return CreatedAtAction(nameof(GetPayslipById), new { employeeId, id = payslip!.Id }, payslip);
     }
 

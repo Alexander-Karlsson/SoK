@@ -32,22 +32,27 @@
                 {
                     <li>
                         <button type="button" class="admin-absence-row" @onclick="() => Toggle(a.Id)">
-                            <strong>@TypeName(a.Type)</strong>
-                            <span>@a.StartDate – @a.EndDate (@Days(a) dagar)</span>
+                            <strong>@a.Type.TranslateToSwedish()</strong>
+                            <span>@a.StartDate – @a.EndDate (@Days(a) arbetsdagar)</span>
                         </button>
 
                         @if (selectedId == a.Id)
                         {
                             <div class="admin-absence-details">
                                 <dl>
-                                    <div><dt>Typ</dt><dd>@TypeName(a.Type)</dd></div>
+                                    <div><dt>Typ</dt><dd>@a.Type.TranslateToSwedish()</dd></div>
                                     <div><dt>Period</dt><dd>@a.StartDate – @a.EndDate</dd></div>
-                                    <div><dt>Antal dagar</dt><dd>@Days(a)</dd></div>
+                                    <div><dt>Antal arbetsdagar</dt><dd>@Days(a)</dd></div>
                                     <div><dt>Anledning</dt><dd>@(string.IsNullOrWhiteSpace(a.Reason) ? "–" : a.Reason)</dd></div>
                                 </dl>
                                 <div class="admin-absence-actions">
-                                    <button class="admin-btn admin-btn-secondary" @onclick="() => StartEdit(a)">Redigera</button>
-                                    <button class="admin-btn admin-btn-danger" @onclick="() => Delete(a.Id)">Ta bort</button>
+                                    @if (CanEdit)
+                                    {
+                                        <div class="admin-absence-actions">
+                                            <button class="admin-btn admin-btn-secondary" @onclick="() => StartEdit(a)">Redigera</button>
+                                            <button class="admin-btn admin-btn-danger" @onclick="() => Delete(a.Id)">Ta bort</button>
+                                        </div>
+                                    }
                                 </div>
                             </div>
                         }
@@ -70,7 +75,7 @@
                         <InputSelect @bind-Value="form.Type">
                             @foreach (var t in Enum.GetValues<AbsenceType>())
                             {
-                                <option value="@t">@TypeName(t)</option>
+                                <option value="@t">@t.TranslateToSwedish()</option>
                             }
                         </InputSelect>
                     </label>
@@ -120,6 +125,8 @@
 @code {
     [Parameter, EditorRequired]
     public Guid EmployeeId { get; set; }
+    [Parameter]
+    public bool CanEdit { get; set; } = true;
 
     private List<AbsenceResponse> absences = new();
     private CreateAbsenceRequest form = new();
@@ -223,15 +230,19 @@
             Cancel();
     }
 
+    // Räknar bara vardagar och inte helgdagar.
     private static int Days(AbsenceResponse a)
-        => a.EndDate.DayNumber - a.StartDate.DayNumber + 1;
-
-    private static string TypeName(AbsenceType type) => type switch
     {
-        AbsenceType.Sick => "Sjuk",
-        AbsenceType.Vacation => "Semester",
-        AbsenceType.UnpaidLeave => "Tjänstledig",
-        AbsenceType.Childcare => "VAB",
-        _ => "Övrigt"
-    };
+        var count = 0;
+
+        for (var date = a.StartDate; date <= a.EndDate; date = date.AddDays(1))
+        {
+            if (date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday)
+                continue;
+
+            count++;
+        }
+
+        return count;
+    }
 }

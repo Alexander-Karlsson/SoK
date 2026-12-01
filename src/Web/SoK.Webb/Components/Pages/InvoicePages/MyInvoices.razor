@@ -1,0 +1,94 @@
+﻿@page "/mina-sidor/fakturor"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Customer")]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Invoices.Application.Dtos
+@using Invoices.Domain.Entities
+@using SoK.Webb.Clients
+@using SoK.Webb.Data
+@using SoK.Webb.Components.InvoiceComponents
+@inject InvoiceApiClient InvoiceClient
+@inject UserManager<ApplicationUser> UserManager
+
+<PageTitle>Mina fakturor</PageTitle>
+
+<div class="invoice-page py-5">
+    <div class="container">
+        <h1 class="mb-4">Mina fakturor</h1>
+
+        @if (errorMessage != null)
+        {
+            <div class="alert alert-danger">@errorMessage</div>
+        }
+
+        <div class="d-flex gap-2 flex-wrap mb-4">
+            <InvoiceTabComponent Text="Att betala"
+                                 Count="@ToPay().Count"
+                                 IsActive="@(!showPaid)"
+                                 OnClick="() => showPaid = false" />
+
+            <InvoiceTabComponent Text="Betalda"
+                                 Count="@Paid().Count"
+                                 IsActive="@showPaid"
+                                 OnClick="() => showPaid = true" />
+        </div>
+
+        @if (VisibleInvoices().Count == 0)
+        {
+            <p>Inga fakturor här!</p>
+        }
+
+        <div class="invoice-grid">
+            @foreach (var i in VisibleInvoices())
+            {
+                <InvoiceCardComponent Invoice="i" ShowCustomer="false" />
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private List<InvoiceResponse> invoices = new();
+    private string? errorMessage;
+    private bool showPaid;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthState;
+        var user = await UserManager.GetUserAsync(state.User);
+
+        if (user?.CustomerId == null)
+        {
+            errorMessage = "Ditt konto är inte kopplat till någon kund.";
+            return;
+        }
+
+        try
+        {
+            invoices = await InvoiceClient.GetByCustomerAsync(user.CustomerId.Value);
+        }
+        catch (HttpRequestException)
+        {
+            errorMessage = "Kunde inte hämta dina fakturor.";
+        }
+    }
+
+    private List<InvoiceResponse> ToPay()
+    {
+        return invoices.Where(i => i.Status == InvoiceStatus.Sent || i.Status == InvoiceStatus.Overdue).ToList();
+    }
+
+    private List<InvoiceResponse> Paid()
+    {
+        return invoices.Where(i => i.Status == InvoiceStatus.Paid).ToList();
+    }
+
+    private List<InvoiceResponse> VisibleInvoices()
+    {
+        return showPaid ? Paid() : ToPay();
+    }
+}

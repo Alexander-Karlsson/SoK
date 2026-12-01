@@ -82,8 +82,17 @@ Content-Type: application/json
   "ourReference": "Ethel och Grethel"
 }
 
-### Hämta alla mallar
+### Hämta aktiva mallar (det bokningssidan ser)
 GET {{Invoices.Api_HostAddress}}/api/templates
+
+### Hämta alla mallar (det mallsidan ser)
+GET {{Invoices.Api_HostAddress}}/api/templates/all
+
+### Arkivera röda mallen (ska ge 200, status Archived)
+PUT {{Invoices.Api_HostAddress}}/api/templates/{{redTemplateId}}/archive
+
+### Arkivera standardmallen (ska ge 400)
+PUT {{Invoices.Api_HostAddress}}/api/templates/{{templateId}}/archive
 
 ### Hämta den seedade mallen
 GET {{Invoices.Api_HostAddress}}/api/templates/{{templateId}}

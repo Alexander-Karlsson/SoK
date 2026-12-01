@@ -1,7 +1,7 @@
 ﻿using Employees.Application.Employees.DTOs.Employee;
 using Employees.Application.Employees.Exceptions;
+using Employees.Application.Employees.Interfaces;
 using Employees.Domain.Entities;
-using Employees.Infrastructure;
 
 namespace Employees.Application.Employees.Services;
 
@@ -112,15 +112,20 @@ public class EmployeeService(IEmployeeRepository repository)
             return null;
         }
 
+        // Nytt startdatum bara om personen har slutat, annars behålls det ursprungliga
+        var hasEnded = employee.EmploymentEndDate is not null && employee.EmploymentEndDate < DateTime.Today;
+
+        if (hasEnded)
+            employee.EmploymentDate = request.EmploymentStartDate.ToDateTime(TimeOnly.MinValue);
+
         employee.IsActive = true;
-        employee.EmploymentDate = request.EmploymentStartDate.ToDateTime(TimeOnly.MinValue);
-        employee.EmploymentEndDate = default;
+        employee.EmploymentEndDate = null;
 
         var updated = await repository.UpdateAsync(employee);
         return ToResponse(updated);
     }
 
-    public Task DeleteEmployeeAsync(Guid id)
+    public Task<bool> DeleteEmployeeAsync(Guid id)
     {
         return repository.DeleteAsync(id);
     }

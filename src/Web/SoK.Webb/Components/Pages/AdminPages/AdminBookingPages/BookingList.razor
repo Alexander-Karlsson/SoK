@@ -1,10 +1,14 @@
 ﻿@page "/bookinglist"
 @rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
 @using Bookings.Application.Bookings.DTOs.Response
 @using Bookings.Domain.Enums
 @using SoK.Webb.Clients
+@using SoK.Webb.Services.Customers
 
 @inject BookingApiClient BookingApiClient
+@inject ICustomerApiClient CustomerApiClient
 @inject NavigationManager Navigation
 
 <PageTitle>Bokningar</PageTitle>
@@ -46,7 +50,7 @@
                                     @b.Status.ToSwedish()
                                 </span>
                             </td>
-                            <td>@b.CustomerId</td>
+                            <td>@CustomerName(b.CustomerId)</td>
                         </tr>
                     }
                 </tbody>
@@ -58,11 +62,27 @@
 @code
 {
     private List<BookingSummaryResponse>? bookings;
+    private Dictionary<Guid, string> customerNames = [];
 
     protected override async Task OnInitializedAsync()
     {
         bookings = await BookingApiClient.GetAllAsync();
+
+        if (bookings.Count > 0)
+        {
+            try
+            {
+                customerNames = (await CustomerApiClient.GetAllAsync())
+                    .ToDictionary(c => c.Id, c => c.DisplayName());
+            }
+            catch (HttpRequestException)
+            {
+                // Namnen visas som "Okänd kund" om Customers inte svarar
+            }
+        }
     }
+
+    private string CustomerName(Guid id) => customerNames.TryGetValue(id, out var name) ? name : "Okänd kund";
 
     private void OpenDetails(Guid id) => Navigation.NavigateTo($"/bookingdetails/{id}");
     

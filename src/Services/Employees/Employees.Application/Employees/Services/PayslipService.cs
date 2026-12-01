@@ -2,7 +2,6 @@
 using Employees.Application.Employees.Interfaces;
 using Employees.Domain.Entities;
 using Employees.Domain.Enums;
-using Employees.Infrastructure;
 
 namespace Employees.Application.Employees.Services;
 
@@ -16,7 +15,7 @@ public class PayslipService(
     private const decimal WorkDaysPerMonth = 21m;
 
     public async Task<(PayslipResult Result, PayslipResponse? Payslip)> CreatePayslipAsync(
-        Guid employeeId, CreatePayslipRequest request)
+    Guid employeeId, CreatePayslipRequest request)
     {
         var employee = await employeeRepository.GetByIdAsync(employeeId);
         if (employee is null)
@@ -29,8 +28,21 @@ public class PayslipService(
         if (await repository.ExistsAsync(employeeId, request.Year, request.Month))
             return (PayslipResult.AlreadyExists, null);
 
+        // Ingen lön för månader innan anställningen började eller efter att den slutat
+        var firstDay = new DateOnly(request.Year, request.Month, 1);
+        var lastDay = firstDay.AddMonths(1).AddDays(-1);
+        var startDate = DateOnly.FromDateTime(employee.EmploymentDate);
+
+        if (startDate > lastDay)
+            return (PayslipResult.NotEmployed, null);
+
+        if (employee.EmploymentEndDate is not null &&
+            DateOnly.FromDateTime(employee.EmploymentEndDate.Value) < firstDay)
+            return (PayslipResult.NotEmployed, null);
+
         var absences = await absenceRepository.GetByEmployeeIdAsync(employeeId);
         var absenceDeduction = CalculateAbsenceDeduction(payroll.Salary, absences, request.Year, request.Month);
+        var vacationUsed = CountVacationDaysUntil(absences, request.Year, lastDay);
 
         var gross = payroll.Salary + request.Bonus - absenceDeduction - request.OtherDeductions;
         if (gross < 0) gross = 0;
@@ -51,7 +63,8 @@ public class PayslipService(
             GrossSalary = gross,
             TaxAmount = tax,
             NetSalary = gross - tax,
-            PaymentDate = new DateOnly(request.Year, request.Month, 25) // förenklat: alltid den 25:e
+            PaymentDate = new DateOnly(request.Year, request.Month, 25), // alltid den 25:e i varje månad
+            VacationDaysRemaining = employee.VacationDaysPerYear - vacationUsed
         };
 
         var created = await repository.AddAsync(payslip);
@@ -126,6 +139,49 @@ public class PayslipService(
         }
     }
 
+    public async Task<PayrollRunResponse> RunPayrollAsync(int year, int month)
+    {
+        var response = new PayrollRunResponse();
+        var today = DateTime.Today;
+        var employees = await employeeRepository.GetAllAsync();
+
+        foreach (var employee in employees)
+        {
+            // Hoppa över inaktiva och de som har slutat
+            if (!employee.IsActive) continue;
+            if (employee.EmploymentEndDate is not null && employee.EmploymentEndDate < today) continue;
+
+            var request = new CreatePayslipRequest { Year = year, Month = month };
+            var (result, _) = await CreatePayslipAsync(employee.Id, request);
+
+            var name = $"{employee.FirstName} {employee.LastName}";
+
+            if (result == PayslipResult.Ok) response.Created++;
+            else if (result == PayslipResult.AlreadyExists) response.AlreadyExists.Add(name);
+            else if (result == PayslipResult.PayrollNotFound) response.MissingPayroll.Add(name);
+        }
+
+        return response;
+    }
+
+    // Räknar semesterdagar (vardagar) från årets början till och med sista dagen i månaden
+    private static int CountVacationDaysUntil(List<Absence> absences, int year, DateOnly lastDay)
+    {
+        var count = 0;
+
+        foreach (var absence in absences.Where(a => a.AbsenceType == AbsenceType.Vacation))
+        {
+            for (var date = absence.StartDate; date <= absence.EndDate; date = date.AddDays(1))
+            {
+                if (date.Year != year || date > lastDay) continue;
+                if (date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday) continue;
+                count++;
+            }
+        }
+
+        return count;
+    }
+
     private static PayslipResponse ToResponse(Payslip p) => new()
     {
         Id = p.Id,
@@ -140,6 +196,7 @@ public class PayslipService(
         GrossSalary = p.GrossSalary,
         TaxAmount = p.TaxAmount,
         NetSalary = p.NetSalary,
-        PaymentDate = p.PaymentDate
+        PaymentDate = p.PaymentDate,
+        VacationDaysRemaining = p.VacationDaysRemaining
     };
 }

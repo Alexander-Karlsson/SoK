@@ -6,7 +6,7 @@
 @using Microsoft.AspNetCore.Identity
 @using SoK.Webb.Clients
 @using SoK.Webb.Data
-@* @attribute [Authorize(Roles = "Admin")] *@
+@attribute [Authorize(Roles = "Admin")]
 @inject EmployeeApiClient EmployeeClient
 @inject NavigationManager Navigation
 @inject UserManager<ApplicationUser> UserManager
@@ -152,7 +152,7 @@
                         <InputSelect @bind-Value="employee.Department">
                             @foreach (var i in Enum.GetValues<Department>())
                             {
-                                <option value="@i">@i</option>
+                                <option value="@i">@i.TranslateToSwedish()</option>
                             }
                         </InputSelect>
                     </label>
@@ -166,7 +166,7 @@
                                      @bind-Value:after="WhenEmployeeTypeChanged">
                             @foreach (var i in Enum.GetValues<EmployeeType>())
                             {
-                                <option value="@i">@i</option>
+                                <option value="@i">@i.TranslateToSwedish()</option>
                             }
                         </InputSelect>
                     </label>
@@ -199,6 +199,13 @@
                     </label>
                     <ValidationMessage For="() => employee.EmployeeRate" />
                 </div>
+
+                <div class="admin-form-field">
+                    <label class="admin-checkbox-field">
+                        <InputCheckbox @bind-Value="isAdmin" />
+                        Ge admin-behörighet
+                    </label>
+                </div>
             </section>
         </div>
 
@@ -212,6 +219,7 @@
 @code {
     private CreateEmployeeRequest employee = new();
     private string? startPassword;
+    private bool isAdmin;
 
     private string? message;
 
@@ -264,6 +272,11 @@
         }
 
         await UserManager.AddToRoleAsync(user, "Employee");
+
+        if (isAdmin)
+        {
+            await UserManager.AddToRoleAsync(user, "Admin");
+        }
 
         Navigation.NavigateTo($"/employeedetails/{created.Id}");
     }

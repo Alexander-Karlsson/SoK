@@ -1,6 +1,7 @@
 ﻿@page "/templates/create"
 @rendermode InteractiveServer
-
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
 @using Invoices.Application.Dtos
 @using Invoices.Application.Helpers
 @using SoK.Webb.Clients
@@ -48,15 +49,11 @@
 
     private async Task SaveTemplate()
     {
-        var success = await InvoiceClient.CreateTemplateAsync(template);
+        errorMessage = await InvoiceClient.CreateTemplateAsync(template);
 
-        if (success)
+        if (errorMessage == null)
         {
             Navigation.NavigateTo("/templates");
-        }
-        else
-        {
-            errorMessage = "Det gick inte att spara mallen.";
         }
     }
 }

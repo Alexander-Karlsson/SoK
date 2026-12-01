@@ -9,5 +9,6 @@ public record MyAssignmentResponse(
     BookingStatus Status,
     Guid? ServiceId,
     string? ServiceName,
-    decimal? EstimatedHours
+    decimal? EstimatedHours,
+    DateTime? FinishedAt
     );

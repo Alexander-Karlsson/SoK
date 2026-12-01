@@ -92,7 +92,13 @@ public class EmployeesController(EmployeeService service) : ControllerBase
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteEmployee(Guid id)
     {
-        await service.DeleteEmployeeAsync(id);
-        return NoContent(); // returnerar 204 som är den mer korrekta koden enligt HTTP-konventionen iställer för Ok() som är 200
+        var deleted = await service.DeleteEmployeeAsync(id);
+
+        if (!deleted)
+        {
+            return NotFound();
+        }
+
+        return NoContent();
     }
 }

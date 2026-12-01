@@ -1,6 +1,7 @@
 ﻿@page "/templates/edit/{TemplateId:guid}"
 @rendermode InteractiveServer
-
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
 @using Invoices.Application.Dtos
 @using SoK.Webb.Clients
 @using SoK.Webb.Components.InvoiceComponents
@@ -60,15 +61,11 @@
 
     private async Task UpdateTemplate()
     {
-        var success = await InvoiceClient.UpdateTemplateAsync(TemplateId, template);
+        errorMessage = await InvoiceClient.UpdateTemplateAsync(TemplateId, template);
 
-        if (success)
+        if (errorMessage == null)
         {
             Navigation.NavigateTo("/templates");
-        }
-        else
-        {
-            errorMessage = "Det gick inte att spara ändringarna.";
         }
     }
 }

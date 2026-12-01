@@ -39,6 +39,10 @@ public class AbsenceApiClient(HttpClient httpClient)
         return response.IsSuccessStatusCode;
     }
 
+    public async Task<VacationSummaryResponse?> GetVacationAsync(Guid employeeId)
+    => await httpClient.GetFromJsonAsync<VacationSummaryResponse>(
+           $"api/employees/{employeeId}/absences/vacation", jsonOptions);
+
     private static async Task<(AbsenceResponse?, string?)> HandleResponse(
         HttpResponseMessage response, string defaultError)
     {

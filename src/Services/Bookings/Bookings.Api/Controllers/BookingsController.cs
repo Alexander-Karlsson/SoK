@@ -130,6 +130,23 @@ public class BookingsController(BookingAppService service) : ControllerBase
         }
     }
 
+    [HttpPost("{id:guid}/services/{serviceId:guid}/release")]
+    public async Task<IActionResult> ReleaseService(Guid id, Guid serviceId, [FromBody] ReleaseServiceRequest request)
+    {
+        try
+        {
+            return await service.ReleaseServiceAsync(id, serviceId, request) ? NoContent() : NotFound();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+
     [HttpGet("open")]
     public async Task<IActionResult> GetOpenAssignments([FromQuery] string? title)
     => Ok(await service.GetOpenAssignmentsAsync(title));
@@ -170,5 +187,53 @@ public class BookingsController(BookingAppService service) : ControllerBase
     {
         var time = await service.GetReportedTimeAsync(id);
         return time is not null ? Ok(time) : NotFound();
+    }
+
+    [HttpPost("{id:guid}/services/{serviceId:guid}/finish")]
+    public async Task<IActionResult> FinishService(Guid id, Guid serviceId, [FromBody] FinishServiceRequest request)
+    {
+        try
+        {
+            return await service.FinishServiceAsync(id, serviceId, request) ? NoContent() : NotFound();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+
+    [HttpPost("{id:guid}/services/{serviceId:guid}/reopen")]
+    public async Task<IActionResult> ReopenService(Guid id, Guid serviceId, [FromBody] ReopenServiceRequest request)
+    {
+        try
+        {
+            return await service.ReopenServiceAsync(id, serviceId, request) ? NoContent() : NotFound();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+
+    [HttpGet("time")]
+    public async Task<IActionResult> GetTimeForEmployee(
+    [FromQuery] Guid employeeId, [FromQuery] DateOnly from, [FromQuery] DateOnly to)
+    {
+        try
+        {
+            return Ok(await service.GetTimeForEmployeeAsync(employeeId, from, to));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 }

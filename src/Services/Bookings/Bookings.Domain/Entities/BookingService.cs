@@ -9,4 +9,5 @@ public class BookingService
     public decimal EstimatedHours { get; set; }
     public decimal PricePerHour { get; set; }
     public Guid? EmployeeId { get; set; }
+    public DateTime? FinishedAt { get; set; }
 }

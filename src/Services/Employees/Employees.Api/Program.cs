@@ -1,4 +1,6 @@
 using Employees.Infrastructure;
+using Employees.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,6 +20,21 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<EmployeesDbContext>();
+
+    // Kör migreringar så att tabellerna finns
+    db.Database.Migrate();
+
+    // Kör seed-filen bara om det inte finns några anställda
+    if (!db.Employees.Any())
+    {
+        var path = Path.Combine(app.Environment.ContentRootPath,
+    "..", "Employees.Infrastructure", "Seed", "SeedEmployees.sql");
+        var sql = File.ReadAllText(path);
+        db.Database.ExecuteSqlRaw(sql);
+    }
 }
 
 app.UseHttpsRedirection();

@@ -4,9 +4,14 @@
 @using Employees.Domain.Enums
 @using Microsoft.AspNetCore.Authorization
 @using SoK.Webb.Clients
-@* @attribute [Authorize(Roles = "Admin")] *@
+@attribute [Authorize(Roles = "Admin")]
 @inject EmployeeApiClient EmployeeClient
 @inject NavigationManager Navigation
+
+@inject IWebHostEnvironment Env
+@using SoK.Webb.Data
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
 
 <PageTitle>Anställda</PageTitle>
 
@@ -14,6 +19,12 @@
     <div class="admin-page-header">
         <h2>Anställda</h2>
         <a class="admin-btn admin-btn-primary" href="/createemployee">+ Ny anställd</a>
+        <a class="admin-btn admin-btn-secondary" href="/payrollrun">Kör lön</a>
+
+        @if (Env.IsDevelopment())
+        {
+            <button class="admin-btn admin-btn-secondary" @onclick="CreateMissingAccounts">Skapa saknade konton</button>
+        }
     </div>
 
     <input class="admin-search"
@@ -27,6 +38,10 @@
         Visa anställda som slutat
     </label>
 
+    @if (message is not null)
+    {
+        <p class="admin-alert">@message</p>
+    }
 
     @if (!FilteredEmployees.Any())
     {
@@ -38,13 +53,13 @@
             <table class="admin-employee-table">
                 <thead>
                     <tr>
-                        <th>Anst.nr</th>
-                        <th>Förnamn</th>
-                        <th>Efternamn</th>
-                        <th>Telefonnummer</th>
-                        <th>Email</th>
-                        <th>Titel</th>
-                        <th>Avdelning</th>
+                        <th class="sortable" @onclick='() => sortBy = "number"'>Anst.nr</th>
+                        <th class="sortable" @onclick='() => sortBy = "firstname"'>Förnamn</th>
+                        <th class="sortable" @onclick='() => sortBy = "lastname"'>Efternamn</th>
+                        <th class="sortable" @onclick='() => sortBy = "phonenumber"'>Telefonnummer</th>
+                        <th class="sortable" @onclick='() => sortBy = "email"'>Email</th>
+                        <th class="sortable" @onclick='() => sortBy = "title"'>Titel</th>
+                        <th class="sortable" @onclick='() => sortBy = "department"'>Avdelning</th>
                         <th>Status</th>
                     </tr>
                 </thead>
@@ -58,7 +73,7 @@
                             <td>@i.PhoneNumber</td>
                             <td>@i.Email</td>
                             <td>@i.Title.TranslateToSwedish()</td>
-                            <td>@i.Department</td>
+                            <td>@i.Department.TranslateToSwedish()</td>
                             <td>
                                 @if (HasEnded(i))
                                 {
@@ -83,6 +98,8 @@
     private List<EmployeeResponse> Employee { get; set; } = new();
     private bool showEnded;
     private string search = "";
+    private string sortBy = "Number";
+    private string? message;
 
     protected override async Task OnInitializedAsync()
     {
@@ -103,13 +120,60 @@
         $"{e.FirstName} {e.LastName}".Contains(search, StringComparison.OrdinalIgnoreCase) ||
         e.EmployeeNumber.ToString().Contains(search) ||
         e.Title.TranslateToSwedish().Contains(search, StringComparison.OrdinalIgnoreCase) ||
-        e.Department.ToString().Contains(search, StringComparison.OrdinalIgnoreCase) ||
+        e.Department.TranslateToSwedish().Contains(search, StringComparison.OrdinalIgnoreCase) ||
         e.PhoneNumber.Contains(search);
 
-    private IEnumerable<EmployeeResponse> FilteredEmployees =>
-        Employee
-            .Where(e => showEnded || !HasEnded(e))
+    private IEnumerable<EmployeeResponse> FilteredEmployees
+    {
+        get
+        {
+            var list = Employee
+            .Where(e => showEnded ? HasEnded(e) : !HasEnded(e))
             .Where(MatchesSearch)
-            .OrderByDescending(e => e.IsActive)
-            .ThenBy(e => e.EmployeeNumber);
+            .OrderByDescending(e => e.IsActive);
+
+            return sortBy switch
+            {
+                "firstname" => list.ThenBy(e => e.FirstName).ThenBy(e => e.LastName),
+                "lastname" => list.ThenBy(e => e.LastName).ThenBy(e => e.FirstName),
+                "phonenumber" => list.ThenBy(e => e.PhoneNumber),
+                "email" => list.ThenBy(e => e.Email),
+                "title" => list.ThenBy(e => e.Title.TranslateToSwedish()).ThenBy(e => e.FirstName),
+                "department" => list.ThenBy(e => e.Department.TranslateToSwedish()).ThenBy(e => e.FirstName),
+                _ => list.ThenBy(e => e.EmployeeNumber)
+            };
+        }
+    }    
+            
+    private async Task CreateMissingAccounts()
+    {
+        var created = 0;
+
+        foreach (var e in Employee)
+        {
+            // Hoppa över de som redan har ett konto
+            if (UserManager.Users.Any(u => u.EmployeeId == e.Id)) continue;
+            if (await UserManager.FindByEmailAsync(e.Email) is not null) continue;
+
+            // Lösenord: !Förnamn123, t.ex. !Anna123
+            var password = "!" + char.ToUpper(e.FirstName[0]) + e.FirstName.Substring(1).ToLower() + "123";
+
+            var user = new ApplicationUser
+            {
+                UserName = e.Email,
+                Email = e.Email,
+                EmailConfirmed = true,
+                EmployeeId = e.Id
+            };
+
+            var result = await UserManager.CreateAsync(user, password);
+            if (result.Succeeded)
+            {
+                await UserManager.AddToRoleAsync(user, "Employee");
+                created++;
+            }
+        }
+
+        message = $"{created} konton skapades.";
+    }
 }

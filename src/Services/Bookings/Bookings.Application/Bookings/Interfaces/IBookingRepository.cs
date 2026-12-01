@@ -15,9 +15,13 @@ public interface IBookingRepository
     Task<BookingDetails?> GetBookingDetailsAsync(Guid id);
     Task<bool> IsAnyEmployeeBookedAsync(List<Guid> employeeIds, DateTime startsAt, DateTime endsAt, Guid? excludeBookingId = null);
     Task<bool> TryAssignServiceAsync(Guid bookingId, Guid serviceId, Guid employeeId);
+    Task<bool> TryReleaseServiceAsync(Guid bookingId, Guid serviceId, Guid employeeId);
     Task<IReadOnlyList<OpenAssignmentResponse>> GetOpenAssignmentsAsync(string? title, DateTime now);
     Task<IReadOnlyList<MyAssignmentResponse>> GetAssignmentsForEmployeeAsync(Guid employeeId);
     Task AddTimeEntryAsync(TimeEntry entry);
     Task<decimal> GetReportedHoursAsync(Guid employeeId, DateOnly workDate);
     Task<IReadOnlyList<TimeEntry>> GetTimeEntriesForBookingAsync(Guid bookingId);
+    Task<bool> TryFinishServiceAsync(Guid bookingId, Guid serviceId, Guid employeeId, DateTime finishedAt);
+    Task<bool> TryReopenServiceAsync(Guid bookingId, Guid serviceId, Guid employeeId);
+    Task<IReadOnlyList<EmployeeTimeEntryResponse>> GetTimeEntriesForEmployeeAsync(Guid employeeId, DateOnly fromDate, DateOnly toDate);
 }

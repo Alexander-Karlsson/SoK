@@ -47,6 +47,8 @@ public class CreateTemplateRequest
     public string PrimaryColor { get; set; } = string.Empty;
     public string StandardText { get; set; } = string.Empty;
     public string OurReference {  get; set; } = string.Empty;
+    public DateOnly? ActiveFrom { get; set; }
+    public DateOnly? ActiveUntil { get; set; }
 
     public static CreateTemplateRequest FromResponse(TemplateResponse template)
     {

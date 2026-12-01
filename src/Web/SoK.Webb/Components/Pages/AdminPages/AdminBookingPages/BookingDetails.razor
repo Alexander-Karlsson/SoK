@@ -1,14 +1,19 @@
 ﻿@page "/bookingdetails/{Id:guid}"
 
 @rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
 @using Bookings.Application.Bookings.DTOs.Response
 @using SoK.Webb.Clients
 @using Bookings.Domain.Enums
 @using Invoices.Application.Dtos
+@using SoK.Webb.Services.Customers
 
 @inject EmployeeApiClient EmployeeApiClient
+@inject ICustomerApiClient CustomerApiClient
 @inject InvoiceApiClient InvoiceApiClient
 @inject BookingApiClient BookingApiClient
+@inject AssignmentApiClient AssignmentApiClient
 
 <PageTitle>Bokning</PageTitle>
 
@@ -51,7 +56,7 @@
                     <dd>@booking.EndsAt?.ToString("yyyy-MM-dd HH:mm")</dd>
 
                     <dt>Kund</dt>
-                    <dd>@booking.CustomerId</dd>
+                    <dd>@customerName</dd>
 
                     @if (booking.InvoiceId is not null)
                     {
@@ -92,9 +97,15 @@
                     <ul class="booking-items">
                         @foreach (var s in booking.Services)
                         {
-                            <li>
-                                <span>@s.Name</span>
-                                <span>@s.EstimatedHours timmar × @s.PricePerHour.ToString("N2") kr/tim</span>
+                            <li class="booking-service">
+                                <div class="booking-service-row">
+                                    <span>@s.Name</span>
+                                    <span>@s.EstimatedHours timmar × @s.PricePerHour.ToString("N2") kr/tim</span>
+                                </div>
+                                <div class="booking-service-row booking-service-sub">
+                                    <span>@(s.EmployeeId is Guid employeeId ? $"Tagen av {NameFor(employeeId)}" : "Ledig")</span>
+                                    <span>Rapporterat @ReportedFor(s.ServiceId).ToString("0.##") av @s.EstimatedHours.ToString("0.##") h</span>
+                                </div>
                             </li>
                         }
                     </ul>
@@ -113,12 +124,33 @@
                         @foreach (var id in booking.EmployeeIds)
                         {
                             <li>
-                                <span>@(employeeNames.TryGetValue(id, out var name) ? name : "Okänd anställd")</span>
+                                <span>@NameFor(id)</span>
                             </li>
                         }
                     </ul>
                 }
             </section>
+            
+            <section class="admin-card">
+                <h4>Utförs av</h4>
+                @if (!booking.Services.Any(s => s.EmployeeId is not null))
+                {
+                    <p class="empty">Ingen har tagit något uppdrag.</p>
+                }
+                else
+                {
+                    <ul class="booking-items">
+                        @foreach (var s in booking.Services.Where(s => s.EmployeeId is not null))
+                        {
+                            <li>
+                                <span>@NameFor(s.EmployeeId!.Value)@(s.FinishedAt is not null ? " ✓" : "")</span>
+                                <span>@s.Name · @ReportedFor(s.ServiceId).ToString("0.##") av @s.EstimatedHours.ToString("0.##") h</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+
         </div>
 
         @if (booking.Status == BookingStatus.Booked)
@@ -147,6 +179,20 @@
                         </label>
                     }
 
+                    @if (CompleteWarnings.Count > 0)
+                    {
+                        <div class="admin-alert admin-alert-error booking-warnings">
+                            <strong>Kontrollera innan du fakturerar:</strong>
+                            <ul>
+                                @foreach (var w in CompleteWarnings)
+                                {
+                                    <li>@w</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+
+                    <p class="empty">Tjänster faktureras på rapporterad tid.</p>
                     <p>Vill du avsluta bokningen och skapa en faktura?</p>
                     <div class="booking-actions">
                         <button class="admin-btn admin-btn-secondary" @onclick="() => confirmComplete = false" disabled="@busy">Nej</button>
@@ -179,26 +225,72 @@
     private List<TemplateResponse> templates = [];
     private Guid selectedTemplateId;
     private Dictionary<Guid, string> employeeNames = [];
+    private Dictionary<Guid, decimal> reportedHours = [];
+    private string customerName = "Okänd kund";
 
 
     protected override async Task OnInitializedAsync()
     {
         booking = await BookingApiClient.GetByIdAsync(Id);
 
-        if (booking is not null && booking.EmployeeIds.Count > 0)
+        if (booking is not null)
         {
             try
             {
-                employeeNames = (await EmployeeApiClient.GetAllAsync())
-                    .ToDictionary(e => e.Id, e => $"{e.FirstName} {e.LastName}");
+                var customer = await CustomerApiClient.GetByIdAsync(booking.CustomerId);
+                if (customer is not null)
+                    customerName = customer.DisplayName();
             }
             catch (HttpRequestException)
             {
-                // Namnen visas som "Okänd anställd" om Employees inte svarar
+                // Visas som "Okänd kund" om Customers inte svarar
+            }
+
+            var needsNames = booking.EmployeeIds.Count > 0 || booking.Services.Any(s => s.EmployeeId is not null);
+
+            if (needsNames)
+            {
+                try
+                {
+                    employeeNames = (await EmployeeApiClient.GetAllAsync())
+                        .ToDictionary(e => e.Id, e => $"{e.FirstName} {e.LastName}");
+                }
+                catch (HttpRequestException)
+                {
+                    // Namnen visas som "Okänd anställd" om Employees inte svarar
+                }
+            }
+
+            try
+            {
+                var time = await AssignmentApiClient.GetReportedTimeAsync(Id) ?? [];
+                reportedHours = time.ToDictionary(t => t.ServiceId, t => t.ReportedHours);
+            }
+            catch (HttpRequestException)
+            {
+                // Rapporterad tid visas som 0 om Bookings inte svarar
             }
         }
 
         loading = false;
+    }
+
+    private string NameFor(Guid id) => employeeNames.TryGetValue(id, out var name) ? name : "Okänd anställd";
+    private decimal ReportedFor(Guid serviceId) => reportedHours.GetValueOrDefault(serviceId);
+
+    private List<string> CompleteWarnings => booking is null
+        ? []
+        : booking.Services.SelectMany(WarningsFor).ToList();
+
+    private IEnumerable<string> WarningsFor(BookingServiceResponse s)
+    {
+        if (s.EmployeeId is null)
+            yield return $"{s.Name}: ingen har tagit uppdraget.";
+        else if (s.FinishedAt is null)
+            yield return $"{s.Name}: {NameFor(s.EmployeeId.Value)} har inte klarmarkerat.";
+
+        if (ReportedFor(s.ServiceId) == 0)
+            yield return $"{s.Name}: ingen rapporterad tid, faktureras på uppskattade {s.EstimatedHours:0.##} h.";
     }
 
     private async Task CancelAsync()

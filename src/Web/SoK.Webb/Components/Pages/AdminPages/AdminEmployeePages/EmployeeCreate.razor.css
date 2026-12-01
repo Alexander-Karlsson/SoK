@@ -61,3 +61,16 @@
     gap: 1rem;
     margin-top: 1.5rem;
 }
+
+.admin-form-field .admin-checkbox-field {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+}
+
+.admin-checkbox-field ::deep input[type="checkbox"] {
+    width: 1.2rem;
+    height: 1.2rem;
+    cursor: pointer;
+}

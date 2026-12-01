@@ -4,9 +4,12 @@
 @using Employees.Domain.Enums
 @using Microsoft.AspNetCore.Authorization
 @using SoK.Webb.Clients
-@* @attribute [Authorize(Roles = "Admin")] *@
+@using Microsoft.AspNetCore.Identity
+@using SoK.Webb.Data
+@attribute [Authorize(Roles = "Admin")]
 @inject EmployeeApiClient EmployeeClient
 @inject NavigationManager Navigation
+@inject UserManager<ApplicationUser> UserManager
 
 <PageTitle>Redigera anställd</PageTitle>
 
@@ -149,7 +152,7 @@
                             <InputSelect @bind-Value="employee.Department">
                                 @foreach (var i in Enum.GetValues<Department>())
                                 {
-                                    <option value="@i">@i</option>
+                                    <option value="@i">@i.TranslateToSwedish()</option>
                                 }
                             </InputSelect>
                         </label>
@@ -163,7 +166,7 @@
                                          @bind-Value:after="WhenEmployeeTypeChanged">
                                 @foreach (var i in Enum.GetValues<EmployeeType>())
                                 {
-                                    <option value="@i">@i</option>
+                                    <option value="@i">@i.TranslateToSwedish()</option>
                                 }
                             </InputSelect>
                         </label>
@@ -196,6 +199,19 @@
                         </label>
                         <ValidationMessage For="() => employee.EmployeeRate" />
                     </div>
+                    @if (account is not null)
+                    {
+                        <div class="admin-form-field">
+                            <label class="admin-checkbox-field">
+                                <InputCheckbox @bind-Value="isAdmin" disabled="@isOwnAccount" />
+                                Admin-behörighet
+                            </label>
+                            @if (isOwnAccount)
+                            {
+                                <small>Du kan inte ändra din egen admin-behörighet.</small>
+                            }
+                        </div>
+                    }
                 </section>
             </div>
 
@@ -210,6 +226,13 @@
 @code {
     [Parameter]
     public Guid Id { get; set; }
+    private ApplicationUser? account;
+    private bool isAdmin;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private bool isOwnAccount;
 
     private UpdateEmployeeRequest? employee;
 
@@ -245,6 +268,17 @@
             EmployeeRate = existing.EmployeeRate,
             VacationDaysPerYear = existing.VacationDaysPerYear
         };
+
+        account = UserManager.Users.FirstOrDefault(u => u.EmployeeId == Id);
+
+        if (account is not null)
+        {
+            isAdmin = await UserManager.IsInRoleAsync(account, "Admin");
+
+            var state = await AuthState;
+            var currentUser = await UserManager.GetUserAsync(state.User);
+            isOwnAccount = currentUser?.Id == account.Id;
+        }
     }
 
     private async Task HandleSubmit()
@@ -258,16 +292,58 @@
             return;
         }
 
+        // Kolla om e-posten har ändrats. Gäller bara på anställda som har ett konto
+        var emailChanged = account is not null &&
+            !string.Equals(account.Email, employee.Email, StringComparison.OrdinalIgnoreCase);
+
+        // Stoppa innan något sparas om ett annat konto redan använder e-posten
+        if (emailChanged)
+        {
+            var other = await UserManager.FindByEmailAsync(employee.Email);
+            if (other is not null && other.Id != account!.Id)
+            {
+                message = "Det finns redan ett konto med den e-posten.";
+                return;
+            }
+        }
+
+        // Spara ändringarna på den anställda
         var (update, error) = await EmployeeClient.UpdateAsync(Id, employee);
 
-        if (update is not null)
-        {
-            Navigation.NavigateTo($"/employeedetails/{Id}");
-        }
-        else
+        if (update is null)
         {
             message = error;
+            return;
         }
+
+        // Uppdatera kontot så att man loggar in med den nya e-posten
+        if (emailChanged)
+        {
+            account!.Email = employee.Email;
+            account.UserName = employee.Email;
+
+            var result = await UserManager.UpdateAsync(account);
+            if (!result.Succeeded)
+            {
+                message = "Den anställda sparades, men inte kontots e-post: "
+                    + string.Join(" ", result.Errors.Select(e => e.Description));
+                return;
+            }
+        }
+
+        // Lägg till eller ta bort admin-rollen men kan inte på sitt eget konto
+        if (account is not null && !isOwnAccount)
+        {
+            var wasAdmin = await UserManager.IsInRoleAsync(account, "Admin");
+
+            if (isAdmin && !wasAdmin)
+                await UserManager.AddToRoleAsync(account, "Admin");
+
+            if (!isAdmin && wasAdmin)
+                await UserManager.RemoveFromRoleAsync(account, "Admin");
+        }
+
+        Navigation.NavigateTo($"/employeedetails/{Id}");
     }
 
     private void WhenEmployeeTypeChanged()

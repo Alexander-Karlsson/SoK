@@ -9,24 +9,6 @@
     font-size: 1.2rem;
 }
 
-.template-card {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    background-color: var(--color-beige);
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.template-card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 14px 16px;
-    background-color: var(--color-dark);
-}
-
 .template-logo {
     height: 40px;
 }
@@ -39,16 +21,21 @@
     color: var(--color-text);
 }
 
-.template-card-body {
-    flex: 1;
-    padding: 12px 16px;
-}
-
-.template-card-footer {
-    padding: 12px 16px;
-    background-color: var(--color-beige-dark);
+.invoice-card-footer .btn {
+    padding: 6px 18px;
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
 }
 
 .btn-edit {
     background-color: var(--color-blue);
+}
+
+.btn-archive {
+    background-color: var(--color-red);
+    color: var(--color-text-menu);
+}
+
+.btn-cancel {
+    background-color: var(--color-cream);
 }

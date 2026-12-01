@@ -8,7 +8,7 @@
 @using SoK.Webb.Components.Pages.AdminPages.AdminEmployeePages
 @using SoK.Webb.Components.Pages.AdminPages.AdminEmployeePayrollPages
 @using SoK.Webb.Components.Pages.AdminPages.AdminEmployeePayslipPages
-@* @attribute [Authorize(Roles = "Admin")] *@
+@attribute [Authorize(Roles = "Admin")]
 @inject EmployeeApiClient EmployeeClient
 @inject NavigationManager Navigation
 
@@ -54,9 +54,9 @@
                 <h4>Anställning</h4>
                 <dl>
                     <div><dt>Titel</dt><dd>@employee.Title.TranslateToSwedish()</dd></div>
-                    <div><dt>Avdelning</dt><dd>@employee.Department</dd></div>
+                    <div><dt>Avdelning</dt><dd>@employee.Department.TranslateToSwedish()</dd></div>
                     <div><dt>Sysselsättningsgrad</dt><dd>@employee.EmployeeRate %</dd></div>
-                    <div><dt>Anställningsform</dt><dd>@employee.EmployeeType</dd></div>
+                    <div><dt>Anställningsform</dt><dd>@employee.EmployeeType.TranslateToSwedish()</dd></div>
                     <div><dt>Anställdes</dt><dd>@employee.EmploymentStartDate</dd></div>
                     <div><dt>Avslutar anställning</dt><dd>@(employee.EmploymentEndDate?.ToString() ?? "–")</dd></div>
                     <div><dt>Semesterdagar</dt><dd>@employee.VacationDaysPerYear</dd></div>
@@ -96,7 +96,6 @@
                 <p class="admin-alert admin-alert-error">@message</p>
             }
         </section>
-        <EmployeeAccountSection EmployeeId="Id" />
         <EmployeePayslipSection EmployeeId="Id" />
         <EmployeeAbsenceSection EmployeeId="Id" />
     }

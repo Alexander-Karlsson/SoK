@@ -1,0 +1,107 @@
+﻿@page "/mina-sidor/min-tid"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Employee")]
+@using Bookings.Application.Bookings.Validation
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using SoK.Webb.Clients
+@using SoK.Webb.Data
+@inject UserManager<ApplicationUser> UserManager
+@inject AssignmentApiClient AssignmentApiClient
+
+<PageTitle>Min tid</PageTitle>
+
+<div class="admin-page">
+    <div class="admin-page-header">
+        <h2>Min tid</h2>
+        <a class="admin-btn admin-btn-secondary" href="/mina-sidor">← Tillbaka</a>
+    </div>
+
+    @if (loading)
+    {
+        <p class="empty">Laddar...</p>
+    }
+    else if (employeeId is null)
+    {
+        <p class="empty">Ditt konto är inte kopplat till en anställd. Kontakta admin.</p>
+    }
+    else
+    {
+        <div class="time-week-nav">
+            <button class="admin-btn admin-btn-secondary" @onclick="() => ChangeWeekAsync(-1)" disabled="@busy">← Föregående</button>
+            <div class="time-week-label">
+                <strong>Vecka @WeekNumber</strong>
+                <span>@weekStart.ToString("d MMM", Sv) – @WeekEnd.ToString("d MMM yyyy", Sv)</span>
+            </div>
+            <button class="admin-btn admin-btn-secondary" @onclick="() => ChangeWeekAsync(1)" disabled="@busy">Nästa →</button>
+
+            @if (weekStart != MondayOf(Today))
+            {
+                <button class="admin-btn admin-btn-secondary" @onclick="ThisWeekAsync" disabled="@busy">Denna vecka</button>
+            }
+        </div>
+
+        @if (error is not null)
+        {
+            <p class="admin-alert admin-alert-error">@error</p>
+        }
+
+        @if (rows.Count == 0)
+        {
+            <p class="empty">Ingen tid rapporterad den här veckan. Rapportera tid under Mina uppdrag.</p>
+        }
+        else
+        {
+            <div class="time-table-wrapper">
+                <table class="time-table">
+                    <thead>
+                        <tr>
+                            <th>Uppdrag</th>
+                            @foreach (var day in Days)
+                            {
+                                <th class="time-day @DayClass(day)">
+                                    @DayName(day)
+                                    <small>@day.ToString("d'/'M")</small>
+                                </th>
+                            }
+                            <th class="time-sum">Summa</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in rows)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="time-service">@row.ServiceName</span>
+                                    <small class="time-booking">bokning från @row.BookingStartsAt.ToString("yyyy-MM-dd")</small>
+                                </td>
+                                @foreach (var day in Days)
+                                {
+                                    var hours = row.HoursOn(day);
+                                    <td class="time-day @DayClass(day)" title="@row.NotesOn(day)">
+                                        @(hours > 0 ? hours.ToString("0.##") : "–")
+                                    </td>
+                                }
+                                <td class="time-sum">@row.Total.ToString("0.##")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th>Totalt</th>
+                            @foreach (var day in Days)
+                            {
+                                var total = DayTotal(day);
+                                <th class="time-day @DayClass(day) @(total > BookingValidation.HoursPerDay ? "time-over" : "")">
+                                    @(total > 0 ? total.ToString("0.##") : "–")
+                                </th>
+                            }
+                            <th class="time-sum">@WeekTotal.ToString("0.##")</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+    }
+</div>
+

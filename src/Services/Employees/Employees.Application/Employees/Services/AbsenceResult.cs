@@ -6,5 +6,6 @@ public enum AbsenceResult
     EmployeeNotFound,
     AbsenceNotFound,
     InvalidDates,
-    Overlapping
+    Overlapping,
+    NotEnoughVacation
 }

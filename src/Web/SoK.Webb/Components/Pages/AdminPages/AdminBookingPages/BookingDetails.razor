@@ -7,8 +7,10 @@
 @using SoK.Webb.Clients
 @using Bookings.Domain.Enums
 @using Invoices.Application.Dtos
+@using SoK.Webb.Services.Customers
 
 @inject EmployeeApiClient EmployeeApiClient
+@inject ICustomerApiClient CustomerApiClient
 @inject InvoiceApiClient InvoiceApiClient
 @inject BookingApiClient BookingApiClient
 @inject AssignmentApiClient AssignmentApiClient
@@ -54,7 +56,7 @@
                     <dd>@booking.EndsAt?.ToString("yyyy-MM-dd HH:mm")</dd>
 
                     <dt>Kund</dt>
-                    <dd>@booking.CustomerId</dd>
+                    <dd>@customerName</dd>
 
                     @if (booking.InvoiceId is not null)
                     {
@@ -224,6 +226,7 @@
     private Guid selectedTemplateId;
     private Dictionary<Guid, string> employeeNames = [];
     private Dictionary<Guid, decimal> reportedHours = [];
+    private string customerName = "Okänd kund";
 
 
     protected override async Task OnInitializedAsync()
@@ -232,6 +235,17 @@
 
         if (booking is not null)
         {
+            try
+            {
+                var customer = await CustomerApiClient.GetByIdAsync(booking.CustomerId);
+                if (customer is not null)
+                    customerName = customer.DisplayName();
+            }
+            catch (HttpRequestException)
+            {
+                // Visas som "Okänd kund" om Customers inte svarar
+            }
+
             var needsNames = booking.EmployeeIds.Count > 0 || booking.Services.Any(s => s.EmployeeId is not null);
 
             if (needsNames)

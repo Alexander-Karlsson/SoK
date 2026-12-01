@@ -48,4 +48,30 @@ public class CustomerApiClient(HttpClient httpClient)
 
         response.EnsureSuccessStatusCode();
     }
+
+    public async Task<CustomerResponseDto?> GetByIdAsync(
+        Guid customerId,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.GetAsync(
+            $"api/customers/{customerId}",
+            cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadFromJsonAsync<CustomerResponseDto>(
+            JsonOptions,
+            cancellationToken);
+    }
+
+    public async Task<List<CustomerResponseDto>> GetAllAsync(
+        CancellationToken cancellationToken = default)
+        => await httpClient.GetFromJsonAsync<List<CustomerResponseDto>>(
+               "api/customers",
+               JsonOptions,
+               cancellationToken)
+           ?? [];
 }

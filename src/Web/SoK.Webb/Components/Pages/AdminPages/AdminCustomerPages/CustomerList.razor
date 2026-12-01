@@ -1,0 +1,122 @@
+@page "/customerlist"
+@rendermode InteractiveServer
+
+
+@using Microsoft.AspNetCore.Authorization
+@using SoK.Webb.Services.Customers
+@using SoK.Webb.Services.Customers.DTOs
+@using SoK.Webb.Services.Customers.Enums
+@* @attribute [Authorize(Roles = "Admin")] *@
+@inject ICustomerApiClient CustomerClient
+@inject NavigationManager Navigation
+
+<PageTitle>Kundregister</PageTitle>
+
+<div class="admin-page">
+    <div class="admin-page-header">
+        <h2>Kundregister</h2>
+        @* <a class="admin-btn admin-btn-primary" href="/createemployee">+ Ny anställd</a> *@
+    </div>
+
+    <input class="admin-search"
+           type="search"
+           placeholder="Sök på namn, företag, kundnummer eller telefonnummer."
+           @bind="search"
+           @bind:event="oninput" />
+
+    
+    @if (!FilteredCustomers.Any())
+    {
+        <p class="empty">Inga kunder matchar sökningen.</p>
+    }
+    else
+    {
+        <div class="admin-table-wrapper">
+            <table class="admin-employee-table">
+                <thead>
+                <tr>
+                    <th>Kundnummer</th>
+                    <th>Kundnamn</th>
+                    <th>Kundtyp</th>
+                    <th>Telefonnummer</th>
+                    <th>E-post</th>
+                    <th>Adress</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var customer in FilteredCustomers)
+                {
+                    <tr @onclick="() => ViewDetails(customer.Id)">
+                        <td>@customer.CustomerNumber</td>
+                        <td>
+                            @(customer.CustomerType == CustomerType.Company
+                                ? customer.CompanyName
+                                : $"{customer.FirstName} {customer.LastName}")
+                        </td>
+                        <td>
+                            @(customer.CustomerType == CustomerType.Company
+                                ? "Företag"
+                                : "Privatperson")
+                        </td>
+                        <td>@customer.Phone</td>
+                        <td>@customer.Email</td>
+                        <td>@customer.Address</td>
+                        <td>@(customer.IsActive ? "Aktiv" : "Inaktiv")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<CustomerResponseDto> Customers { get; set; } = new();
+    
+    private string search = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Customers = await CustomerClient.GetAllCustomersAsync();
+    }
+
+    private void ViewDetails(Guid id)
+    {
+        Navigation.NavigateTo($"/customerdetails/{id}");
+    }
+
+    
+
+    private bool MatchesSearch(CustomerResponseDto customer)
+    {
+        if (string.IsNullOrWhiteSpace(search))
+            return true;
+
+        var searchTerm = search.Trim();
+
+        return
+            $"{customer.FirstName} {customer.LastName}"
+                .Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+
+            (customer.CompanyName?.Contains(
+                searchTerm, StringComparison.OrdinalIgnoreCase) ?? false) ||
+
+            (customer.OrganisationNumber?.Contains(
+                searchTerm, StringComparison.OrdinalIgnoreCase) ?? false) ||
+
+            customer.CustomerNumber.Contains(
+                searchTerm, StringComparison.OrdinalIgnoreCase) ||
+
+            customer.Email.Contains(
+                searchTerm, StringComparison.OrdinalIgnoreCase) ||
+
+            customer.Phone.Contains(searchTerm);
+    }
+
+    private IEnumerable<CustomerResponseDto> FilteredCustomers =>
+        Customers
+            .Where(MatchesSearch)
+            .OrderByDescending(e => e.IsActive)
+            .ThenBy(e => e.CustomerNumber);
+}

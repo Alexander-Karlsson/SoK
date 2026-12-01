@@ -1,6 +1,7 @@
 ﻿@page "/templates/edit/{TemplateId:guid}"
 @rendermode InteractiveServer
-
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
 @using Invoices.Application.Dtos
 @using SoK.Webb.Clients
 @using SoK.Webb.Components.InvoiceComponents

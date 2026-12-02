@@ -253,3 +253,125 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+/* Inloggning och byt av lösenord */
+.account-page {
+    display: flex;
+    justify-content: center;
+    padding: 3rem 1rem;
+}
+
+.account-card {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    border: 1px solid #e2ddd5;
+    border-radius: 10px;
+    padding: 2rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.account-title {
+    font-family: var(--font-heading);
+    font-size: 2.25rem;
+    letter-spacing: 0.03em;
+    color: var(--color-dark);
+    margin: 0 0 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--color-yellow);
+}
+
+.account-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-bottom: 1rem;
+}
+
+    .account-field label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #6b665e;
+    }
+
+    .account-field input {
+        width: 100%;
+        padding: 0.6rem 0.75rem;
+        border: 1px solid #d6d0c8;
+        border-radius: 6px;
+        font-size: 1rem;
+        background: #ffffff;
+    }
+
+        .account-field input:focus {
+            outline: none;
+            border-color: var(--color-yellow);
+            box-shadow: 0 0 0 3px rgba(184, 137, 26, 0.25);
+        }
+
+    .account-field .validation-message {
+        font-size: 0.8rem;
+    }
+
+.account-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    cursor: pointer;
+}
+
+    .account-checkbox input {
+        width: 1.2rem;
+        height: 1.2rem;
+        cursor: pointer;
+    }
+
+.account-submit {
+    width: 100%;
+    padding: 0.75rem;
+    font-size: 1rem;
+}
+
+.account-links {
+    margin-top: 1.5rem;
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+    .account-links a {
+        color: var(--color-dark);
+        font-weight: 600;
+    }
+
+        .account-links a:hover {
+            color: var(--color-yellow);
+        }
+
+/* registrering*/
+.account-card-wide {
+    max-width: 560px;
+}
+
+.account-field select {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #d6d0c8;
+    border-radius: 6px;
+    font-size: 1rem;
+    background: #ffffff;
+}
+
+    .account-field select:focus {
+        outline: none;
+        border-color: var(--color-yellow);
+        box-shadow: 0 0 0 3px rgba(184, 137, 26, 0.25);
+    }
+
+.account-section-title {
+    font-family: var(--font-heading);
+    font-size: 1.3rem;
+    letter-spacing: 0.03em;
+    color: var(--color-dark);
+    margin: 1.5rem 0 0.75rem;
+}

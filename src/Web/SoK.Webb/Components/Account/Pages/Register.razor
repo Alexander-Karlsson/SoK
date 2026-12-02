@@ -19,152 +19,113 @@
 @inject IdentityRedirectManager RedirectManager
 @inject ICustomerApiClient CustomerApiClient
 
-<PageTitle>Register</PageTitle>
+<PageTitle>Skapa konto</PageTitle>
 
-<h1>Register</h1>
+<div class="account-page">
+    <section class="account-card account-card-wide">
+        <h1 class="account-title">Skapa konto</h1>
 
-<div class="row">
-    <div class="col-lg-6">
         <StatusMessage Message="@Message" />
+
         <EditForm Model="Input" method="post" OnValidSubmit="RegisterUser" FormName="register">
             <DataAnnotationsValidator />
-            <h2>Create a new account.</h2>
-            <hr />
-            <ValidationSummary class="text-danger" role="alert" />
-            <div class="form-floating mb-3">
-                <InputSelect @bind-Value="Input.CustomerType"
-                             id="Input.CustomerType"
-                             class="form-select">
+
+            <div class="account-field">
+                <label for="Input.CustomerType">Kundtyp</label>
+                <InputSelect @bind-Value="Input.CustomerType" id="Input.CustomerType">
                     <option value="@CustomerType.PrivatePerson">Privatperson</option>
                     <option value="@CustomerType.Company">Företag</option>
                 </InputSelect>
-
-                <label for="Input.CustomerType">Kundtyp</label>
-
-                <ValidationMessage For="() => Input.CustomerType"
-                                   class="text-danger" />
+                <ValidationMessage For="() => Input.CustomerType" />
             </div>
+
             <div id="privatePersonFields">
-                <div class="form-floating mb-3">
-                    <InputText @bind-Value="Input.FirstName"
-                               id="Input.FirstName"
-                               class="form-control"
-                               placeholder="Förnamn" />
+                <div class="account-field">
                     <label for="Input.FirstName">Förnamn</label>
-                    <ValidationMessage For="() => Input.FirstName"
-                                       class="text-danger" />
+                    <InputText @bind-Value="Input.FirstName" id="Input.FirstName" />
+                    <ValidationMessage For="() => Input.FirstName" />
                 </div>
 
-                <div class="form-floating mb-3">
-                    <InputText @bind-Value="Input.LastName"
-                               id="Input.LastName"
-                               class="form-control"
-                               placeholder="Efternamn" />
+                <div class="account-field">
                     <label for="Input.LastName">Efternamn</label>
-                    <ValidationMessage For="() => Input.LastName"
-                                       class="text-danger" />
+                    <InputText @bind-Value="Input.LastName" id="Input.LastName" />
+                    <ValidationMessage For="() => Input.LastName" />
                 </div>
             </div>
+
             <div id="companyFields">
-                <div class="form-floating mb-3">
-                    <InputText @bind-Value="Input.CompanyName"
-                               id="Input.CompanyName"
-                               class="form-control"
-                               placeholder="Företagsnamn" />
+                <div class="account-field">
                     <label for="Input.CompanyName">Företagsnamn</label>
-                    <ValidationMessage For="() => Input.CompanyName"
-                                       class="text-danger" />
+                    <InputText @bind-Value="Input.CompanyName" id="Input.CompanyName" />
+                    <ValidationMessage For="() => Input.CompanyName" />
                 </div>
 
-                <div class="form-floating mb-3">
-                    <InputText @bind-Value="Input.OrganisationNumber"
-                               id="Input.OrganisationNumber"
-                               class="form-control"
-                               placeholder="Organisationsnummer" />
-                    <label for="Input.OrganisationNumber">
-                        Organisationsnummer
-                    </label>
-                    <ValidationMessage For="() => Input.OrganisationNumber"
-                                       class="text-danger" />
+                <div class="account-field">
+                    <label for="Input.OrganisationNumber">Organisationsnummer</label>
+                    <InputText @bind-Value="Input.OrganisationNumber" id="Input.OrganisationNumber" />
+                    <ValidationMessage For="() => Input.OrganisationNumber" />
                 </div>
 
-                <div class="form-floating mb-3">
-                    <InputText @bind-Value="Input.ContactPerson"
-                               id="Input.ContactPerson"
-                               class="form-control"
-                               placeholder="Kontaktperson" />
+                <div class="account-field">
                     <label for="Input.ContactPerson">Kontaktperson</label>
-                    <ValidationMessage For="() => Input.ContactPerson"
-                                       class="text-danger" />
+                    <InputText @bind-Value="Input.ContactPerson" id="Input.ContactPerson" />
+                    <ValidationMessage For="() => Input.ContactPerson" />
                 </div>
             </div>
-            <div id="contactFields">
-                <div class="form-floating mb-3">
-                    <InputText @bind-Value="Input.Address"
-                               id="Input.Address"
-                               class="form-control"
-                               placeholder="Adress" />
-                    <label for="Input.Address">Adress</label>
-                    <ValidationMessage For="() => Input.Address"
-                                       class="text-danger" />
-                </div>
 
-                <div class="form-floating mb-3">
-                    <InputText @bind-Value="Input.PostalCode"
-                               id="Input.PostalCode"
-                               class="form-control"
-                               placeholder="Postnummer" />
-                    <label for="Input.PostalCode">Postnummer</label>
-                    <ValidationMessage For="() => Input.PostalCode"
-                                       class="text-danger" />
-                </div>
+            <h2 class="account-section-title">Kontaktuppgifter</h2>
 
-                <div class="form-floating mb-3">
-                    <InputText @bind-Value="Input.City"
-                               id="Input.City"
-                               class="form-control"
-                               placeholder="Stad" />
-                    <label for="Input.City">Stad</label>
-                    <ValidationMessage For="() => Input.City"
-                                       class="text-danger" />
-                </div>
-
-                <div class="form-floating mb-3">
-                    <InputText type="tel"
-                               @bind-Value="Input.Phone"
-                               id="Input.Phone"
-                               class="form-control"
-                               placeholder="Telefonnummer" />
-                    <label for="Input.Phone">Telefonnummer</label>
-                    <ValidationMessage For="() => Input.Phone"
-                                       class="text-danger" />
-                </div>
+            <div class="account-field">
+                <label for="Input.Address">Adress</label>
+                <InputText @bind-Value="Input.Address" id="Input.Address" />
+                <ValidationMessage For="() => Input.Address" />
             </div>
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.Email" id="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
+
+            <div class="account-field">
+                <label for="Input.PostalCode">Postnummer</label>
+                <InputText @bind-Value="Input.PostalCode" id="Input.PostalCode" />
+                <ValidationMessage For="() => Input.PostalCode" />
+            </div>
+
+            <div class="account-field">
+                <label for="Input.City">Stad</label>
+                <InputText @bind-Value="Input.City" id="Input.City" />
+                <ValidationMessage For="() => Input.City" />
+            </div>
+
+            <div class="account-field">
+                <label for="Input.Phone">Telefonnummer</label>
+                <InputText type="tel" @bind-Value="Input.Phone" id="Input.Phone" />
+                <ValidationMessage For="() => Input.Phone" />
+            </div>
+
+            <h2 class="account-section-title">Inloggning</h2>
+
+            <div class="account-field">
                 <label for="Input.Email">E-post</label>
-                <ValidationMessage For="() => Input.Email" class="text-danger" />
+                <InputText @bind-Value="Input.Email" id="Input.Email" autocomplete="username" aria-required="true" />
+                <ValidationMessage For="() => Input.Email" />
             </div>
-            <div class="form-floating mb-3">
-                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
+
+            <div class="account-field">
                 <label for="Input.Password">Lösenord</label>
-                <ValidationMessage For="() => Input.Password" class="text-danger" />
+                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" autocomplete="new-password" aria-required="true" />
+                <ValidationMessage For="() => Input.Password" />
             </div>
-            <div class="form-floating mb-3">
-                <InputText type="password" @bind-Value="Input.ConfirmPassword" id="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
+
+            <div class="account-field">
                 <label for="Input.ConfirmPassword">Bekräfta lösenord</label>
-                <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger" />
+                <InputText type="password" @bind-Value="Input.ConfirmPassword" id="Input.ConfirmPassword" autocomplete="new-password" aria-required="true" />
+                <ValidationMessage For="() => Input.ConfirmPassword" />
             </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Register</button>
+
+            <button type="submit" class="admin-btn admin-btn-primary account-submit">Skapa konto</button>
         </EditForm>
-    </div>
-    <div class="col-lg-4 col-lg-offset-2">
-        <section>
-            <h3>Use another service to register.</h3>
-            <hr />
-            <ExternalLoginPicker />
-        </section>
-    </div>
+
+        <div class="account-links">
+            <a href="Account/Login">Har du redan ett konto? Logga in</a>
+        </div>
+    </section>
 </div>
 
 @code {
@@ -418,7 +379,7 @@
 
         [Required]
         [StringLength(100, 
-            ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.",
+            ErrorMessage = "Lösenordet måste vara minst {2} och max {1} tecken långt.",
             MinimumLength = 6)]
         [DataType(DataType.Password)]
         [Display(Name = "Lösenord")]
@@ -427,7 +388,7 @@
         [DataType(DataType.Password)]
         [Display(Name = "Bekräfta lösenord")]
         [Compare("Password", 
-            ErrorMessage = "The password and confirmation password do not match.")]
+            ErrorMessage = "Lösenordet och bekräftat lösenord matchar inte.")]
         public string ConfirmPassword { get; set; } = "";
     }
 

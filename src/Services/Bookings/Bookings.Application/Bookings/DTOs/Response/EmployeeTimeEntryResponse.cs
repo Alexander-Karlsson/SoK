@@ -6,5 +6,6 @@
     string ServiceName,
     DateOnly WorkDate,
     decimal Hours,
-    string? Note
+    string? Note,
+    bool IsLocked
     );

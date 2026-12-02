@@ -1,3 +1,4 @@
+using Bookings.Application.Bookings.DTOs.Request;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using SoK.Webb.Clients;
@@ -22,12 +23,18 @@ public partial class MyTime
     private List<EmployeeTimeEntryResponse> entries = [];
     private List<TimeRow> rows = [];
 
+    private Guid? editingId;
+    private Guid? confirmDeleteId;
+    private DateOnly editDate;
+    private decimal editHours;
+    private string? editNote;
+
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
     private DateOnly WeekEnd => weekStart.AddDays(6);
     private IEnumerable<DateOnly> Days => Enumerable.Range(0, 7).Select(weekStart.AddDays);
     private int WeekNumber => ISOWeek.GetWeekOfYear(weekStart.ToDateTime(TimeOnly.MinValue));
 
-    private string DayName(DateOnly day) => DayNames[day.DayNumber - weekStart.DayNumber];
+    private static string DayName(DateOnly day) => DayNames[((int)day.DayOfWeek + 6) % 7];
     private string DayClass(DateOnly day) => day == Today ? "time-today" : "";
     private decimal DayTotal(DateOnly day) => entries.Where(e => e.WorkDate == day).Sum(e => e.Hours);
     private decimal WeekTotal => entries.Sum(e => e.Hours);
@@ -81,6 +88,51 @@ public partial class MyTime
     {
         weekStart = MondayOf(Today);
         await LoadAsync();
+    }
+
+    private void StartEdit(EmployeeTimeEntryResponse e)
+    {
+        editingId = e.Id;
+        confirmDeleteId = null;
+        editDate = e.WorkDate;
+        editHours = e.Hours;
+        editNote = e.Note;
+        error = null;
+    }
+
+    private void CancelEdit() => editingId = null;
+
+    private async Task SaveEditAsync()
+    {
+        busy = true;
+        var result = await AssignmentApiClient.UpdateTimeAsync(editingId!.Value, new UpdateTimeEntryRequest
+        {
+            EmployeeId = employeeId!.Value,
+            WorkDate = editDate,
+            Hours = editHours,
+            Note = editNote
+        });
+
+        if (result is null)
+        {
+            editingId = null;
+            await LoadAsync();
+        }
+        else
+        {
+            error = result;
+            busy = false;
+        }
+    }
+
+    private async Task DeleteAsync(Guid entryId)
+    {
+        busy = true;
+        var result = await AssignmentApiClient.DeleteTimeAsync(entryId, employeeId!.Value);
+        confirmDeleteId = null;
+
+        await LoadAsync();
+        error = result;
     }
 
     private static DateOnly MondayOf(DateOnly date)

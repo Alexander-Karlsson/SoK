@@ -164,7 +164,25 @@ public class BookingRepository(BookingDbContext context) : IBookingRepository
                  && t.WorkDate >= fromDate
                  && t.WorkDate <= toDate
               orderby t.WorkDate, t.CreatedAt
-              select new EmployeeTimeEntryResponse(t.Id, b.Id, b.StartsAt, bs.ServiceId, bs.Name, t.WorkDate, t.Hours, t.Note))
+              select new EmployeeTimeEntryResponse(t.Id, b.Id, b.StartsAt, bs.ServiceId, bs.Name, t.WorkDate, t.Hours, t.Note,
+                  bs.FinishedAt != null || b.Status != BookingStatus.Booked))
             .AsNoTracking()
             .ToListAsync();
+
+    // Ingen AsNoTracking: posten ska kunna ändras och sparas
+    public async Task<TimeEntryDetails?> GetTimeEntryDetailsAsync(Guid entryId)
+    => await (from t in context.TimeEntries
+              join bs in context.BookingServices on t.BookingServiceId equals bs.Id
+              join b in context.Bookings on bs.BookingId equals b.Id
+              where t.Id == entryId
+              select new TimeEntryDetails(t, bs, b))
+            .FirstOrDefaultAsync();
+
+    public async Task SaveChangesAsync() => await context.SaveChangesAsync();
+
+    public async Task DeleteTimeEntryAsync(TimeEntry entry)
+    {
+        context.TimeEntries.Remove(entry);
+        await context.SaveChangesAsync();
+    }
 }

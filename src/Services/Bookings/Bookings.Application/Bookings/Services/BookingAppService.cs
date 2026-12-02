@@ -362,16 +362,7 @@ public class BookingAppService(IBookingRepository repo, IMachineRepository machi
 
     public async Task<TimeEntryResponse?> ReportTimeAsync(Guid bookingId, Guid serviceId, ReportTimeRequest request)
     {
-        if (request.EmployeeId == Guid.Empty)
-            throw new ArgumentException("En anställd måste anges.");
-
-        if (request.Hours <= 0 || request.Hours > BookingValidation.MaxHoursPerDay)
-            throw new ArgumentException($"Timmar måste vara mellan 0 och {BookingValidation.MaxHoursPerDay}.");
-
-        var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
-
-        if (note?.Length > 500)
-            throw new ArgumentException("Anteckningen får vara högst 500 tecken.");
+        var note = ValidateTimeInput(request.EmployeeId, request.Hours, request.Note);
 
         var details = await repo.GetBookingDetailsAsync(bookingId);
 
@@ -392,15 +383,7 @@ public class BookingAppService(IBookingRepository repo, IMachineRepository machi
         if (line.FinishedAt is not null)
             throw new InvalidOperationException("Uppdraget är klarmarkerat.");
 
-        var firstDay = DateOnly.FromDateTime(details.Booking.StartsAt);
-        var lastDay = DateOnly.FromDateTime(details.Booking.EndsAt);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-
-        if (request.WorkDate < firstDay || request.WorkDate > lastDay)
-            throw new ArgumentException("Datumet ligger utanför bokningens period.");
-
-        if (request.WorkDate > today)
-            throw new ArgumentException("Det går inte att rapportera tid i förväg.");
+        ValidateWorkDate(details.Booking, request.WorkDate);
 
         var alreadyReported = await repo.GetReportedHoursAsync(request.EmployeeId, request.WorkDate);
 
@@ -420,6 +403,88 @@ public class BookingAppService(IBookingRepository repo, IMachineRepository machi
         await repo.AddTimeEntryAsync(entry);
 
         return entry.ToResponse();
+    }
+
+    public async Task<bool> UpdateTimeEntryAsync(Guid entryId, UpdateTimeEntryRequest request)
+    {
+        var note = ValidateTimeInput(request.EmployeeId, request.Hours, request.Note);
+
+        var details = await repo.GetTimeEntryDetailsAsync(entryId);
+
+        if (details is null)
+            return false;
+
+        EnsureCanChangeTime(details, request.EmployeeId);
+        ValidateWorkDate(details.Booking, request.WorkDate);
+
+        // Räkna bort postens egna timmar om den redan ligger på samma dag
+        var reported = await repo.GetReportedHoursAsync(request.EmployeeId, request.WorkDate);
+        if (details.Entry.WorkDate == request.WorkDate)
+            reported -= details.Entry.Hours;
+
+        if (reported + request.Hours > BookingValidation.MaxHoursPerDay)
+            throw new InvalidOperationException($"Den anställda har redan rapporterat {reported} timmar den dagen.");
+
+        details.Entry.WorkDate = request.WorkDate;
+        details.Entry.Hours = request.Hours;
+        details.Entry.Note = note;
+
+        await repo.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteTimeEntryAsync(Guid entryId, Guid employeeId)
+    {
+        var details = await repo.GetTimeEntryDetailsAsync(entryId);
+
+        if (details is null)
+            return false;
+
+        EnsureCanChangeTime(details, employeeId);
+
+        await repo.DeleteTimeEntryAsync(details.Entry);
+        return true;
+    }
+
+    private static string? ValidateTimeInput(Guid employeeId, decimal hours, string? note)
+    {
+        if (employeeId == Guid.Empty)
+            throw new ArgumentException("En anställd måste anges.");
+
+        if (hours <= 0 || hours > BookingValidation.MaxHoursPerDay)
+            throw new ArgumentException($"Timmar måste vara mellan 0 och {BookingValidation.MaxHoursPerDay}.");
+
+        var trimmed = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+
+        if (trimmed?.Length > 500)
+            throw new ArgumentException("Anteckningen får vara högst 500 tecken.");
+
+        return trimmed;
+    }
+
+    private static void ValidateWorkDate(Booking booking, DateOnly workDate)
+    {
+        var firstDay = DateOnly.FromDateTime(booking.StartsAt);
+        var lastDay = DateOnly.FromDateTime(booking.EndsAt);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        if (workDate < firstDay || workDate > lastDay)
+            throw new ArgumentException("Datumet ligger utanför bokningens period.");
+
+        if (workDate > today)
+            throw new ArgumentException("Det går inte att rapportera tid i förväg.");
+    }
+
+    private static void EnsureCanChangeTime(TimeEntryDetails details, Guid employeeId)
+    {
+        if (details.Entry.EmployeeId != employeeId)
+            throw new InvalidOperationException("Du kan bara ändra din egen tid.");
+
+        if (details.Booking.Status != BookingStatus.Booked)
+            throw new InvalidOperationException("Tid kan bara ändras på bokade uppdrag.");
+
+        if (details.Service.FinishedAt is not null)
+            throw new InvalidOperationException("Uppdraget är klarmarkerat. Ångra klarmarkeringen först.");
     }
 
     public async Task<IReadOnlyList<ServiceTimeResponse>?> GetReportedTimeAsync(Guid bookingId)

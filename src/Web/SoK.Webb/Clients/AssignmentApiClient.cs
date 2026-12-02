@@ -139,4 +139,35 @@ public class AssignmentApiClient(HttpClient httpClient)
         return await httpClient.GetFromJsonAsync<List<EmployeeTimeEntryResponse>>(
             $"api/bookings/time?employeeId={employeeId}&from={fromText}&to={toText}", jsonOptions) ?? [];
     }
+
+    public async Task<string?> UpdateTimeAsync(Guid entryId, UpdateTimeEntryRequest request)
+    {
+        var response = await httpClient.PutAsJsonAsync($"api/bookings/time/{entryId}", request, jsonOptions);
+
+        if (response.IsSuccessStatusCode)
+            return null;
+
+        return response.StatusCode switch
+        {
+            HttpStatusCode.NotFound => "Tidsrapporten finns inte längre.",
+            HttpStatusCode.BadRequest or HttpStatusCode.Conflict
+                => await response.Content.ReadAsStringAsync(),
+            _ => "Något gick fel, försök igen."
+        };
+    }
+
+    public async Task<string?> DeleteTimeAsync(Guid entryId, Guid employeeId)
+    {
+        var response = await httpClient.DeleteAsync($"api/bookings/time/{entryId}?employeeId={employeeId}");
+
+        if (response.IsSuccessStatusCode)
+            return null;
+
+        return response.StatusCode switch
+        {
+            HttpStatusCode.NotFound => "Tidsrapporten finns inte längre.",
+            HttpStatusCode.Conflict => await response.Content.ReadAsStringAsync(),
+            _ => "Något gick fel, försök igen."
+        };
+    }
 }

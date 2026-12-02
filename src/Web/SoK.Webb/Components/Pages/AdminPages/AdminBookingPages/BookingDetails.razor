@@ -145,6 +145,15 @@
                             <li>
                                 <span>@NameFor(s.EmployeeId!.Value)@(s.FinishedAt is not null ? " ✓" : "")</span>
                                 <span>@s.Name · @ReportedFor(s.ServiceId).ToString("0.##") av @s.EstimatedHours.ToString("0.##") h</span>
+
+                                @if (s.FinishedAt is not null && booking.Status == BookingStatus.Booked)
+                                {
+                                    <button class="admin-btn admin-btn-secondary booking-small-btn"
+                                            @onclick="() => ReopenAsync(s.ServiceId, s.EmployeeId!.Value)"
+                                            disabled="@busy">
+                                        Öppna igen
+                                    </button>
+                                }
                             </li>
                         }
                     </ul>
@@ -302,6 +311,17 @@
             booking = await BookingApiClient.GetByIdAsync(Id);
 
         confirmCancel = false;
+        busy = false;
+    }
+
+    private async Task ReopenAsync(Guid serviceId, Guid employeeId)
+    {
+        busy = true;
+        error = await AssignmentApiClient.ReopenServiceAsync(Id, serviceId, employeeId);
+
+        if (error is null)
+            booking = await BookingApiClient.GetByIdAsync(Id);
+
         busy = false;
     }
     

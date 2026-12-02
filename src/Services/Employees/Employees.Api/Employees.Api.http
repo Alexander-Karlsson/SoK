@@ -379,6 +379,15 @@ Content-Type: application/json
   "month": 11
 }
 
+### R2 – För tidigt, ska ge 400
+POST {{host}}/api/payroll-runs
+Content-Type: application/json
+
+{
+  "year": 2026,
+  "month": 12
+}
+
 ### V1. Semester – visa saldo i år
 GET {{host}}/api/employees/{{employeeId}}/absences/vacation
 

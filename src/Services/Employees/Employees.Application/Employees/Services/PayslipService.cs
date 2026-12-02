@@ -28,6 +28,9 @@ public class PayslipService(
         if (await repository.ExistsAsync(employeeId, request.Year, request.Month))
             return (PayslipResult.AlreadyExists, null);
 
+        if (IsTooEarly(request.Year, request.Month))
+            return (PayslipResult.TooEarlyToGeneratePayslip, null);
+
         // Ingen lön för månader innan anställningen började eller efter att den slutat
         var firstDay = new DateOnly(request.Year, request.Month, 1);
         var lastDay = firstDay.AddMonths(1).AddDays(-1);
@@ -163,6 +166,9 @@ public class PayslipService(
 
         return response;
     }
+
+    public static bool IsTooEarly(int year, int month) => 
+        DateOnly.FromDateTime(DateTime.Today) < new DateOnly(year, month, 20);
 
     // Räknar semesterdagar (vardagar) från årets början till och med sista dagen i månaden
     private static int CountVacationDaysUntil(List<Absence> absences, int year, DateOnly lastDay)

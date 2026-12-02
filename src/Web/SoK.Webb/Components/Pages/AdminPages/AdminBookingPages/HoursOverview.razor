@@ -5,6 +5,7 @@
 @using Bookings.Application.Bookings.DTOs.Response
 @using SoK.Webb.Clients
 @using SoK.Webb.Services.Customers
+@using Employees.Application.Employees.DTOs.Employee
 @inject AssignmentApiClient AssignmentApiClient
 @inject EmployeeApiClient EmployeeApiClient
 @inject ICustomerApiClient CustomerApiClient
@@ -48,12 +49,24 @@
         <div class="hours-grid">
             <section class="admin-card">
                 <h4>Per anställd</h4>
+                <p class="hours-note">
+                    Beläggning = debiterbar tid av tillgänglig tid.
+                    Heltid under perioden: @WorkDays dagar × @HoursPerDay h = @((WorkDays * HoursPerDay).ToString("0.##")) h.
+                </p>
                 <ul class="hours-list">
                     @foreach (var g in rows.GroupBy(r => r.EmployeeId).OrderByDescending(g => g.Sum(r => r.Hours)))
                     {
-                        <li>
-                            <span>@EmployeeName(g.Key)</span>
-                            <span>@g.Sum(r => r.Hours).ToString("0.##") h</span>
+                        var hours = g.Sum(r => r.Hours);
+                        var percent = Utilization(g.Key, hours);
+                        <li class="hours-employee">
+                            <div class="hours-employee-row">
+                                <span>@EmployeeName(g.Key)</span>
+                                <span>@hours.ToString("0.##") h · <strong>@(percent is null ? "–" : $"{percent:0} %")</strong></span>
+                            </div>
+                            @if (percent is not null)
+                            {
+                                <div class="hours-bar"><div style="width: @(Math.Min(percent.Value, 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></div></div>
+                            }
                         </li>
                     }
                 </ul>
@@ -79,7 +92,10 @@
     private DateOnly from = new(DateTime.Today.Year, DateTime.Today.Month, 1);
     private DateOnly to = DateOnly.FromDateTime(DateTime.Today);
     private List<HoursSummaryResponse> rows = [];
-    private Dictionary<Guid, string> employeeNames = [];
+    private const decimal HoursPerDay = 8;
+    private DateOnly loadedFrom;
+    private DateOnly loadedTo;
+    private Dictionary<Guid, EmployeeResponse> employees = [];
     private Dictionary<Guid, string> customerNames = [];
     private bool loading = true;
     private string? error;
@@ -88,8 +104,7 @@
     {
         try
         {
-            employeeNames = (await EmployeeApiClient.GetAllAsync())
-                .ToDictionary(e => e.Id, e => $"{e.FirstName} {e.LastName}");
+            employees = (await EmployeeApiClient.GetAllAsync()).ToDictionary(e => e.Id);
         }
         catch (HttpRequestException)
         {
@@ -117,6 +132,8 @@
         try
         {
             rows = await AssignmentApiClient.GetHoursSummaryAsync(from, to);
+            loadedFrom = from;
+            loadedTo = to;
         }
         catch (HttpRequestException)
         {
@@ -127,6 +144,28 @@
         loading = false;
     }
 
-    private string EmployeeName(Guid id) => employeeNames.GetValueOrDefault(id, "Okänd anställd");
+    private string EmployeeName(Guid id)
+        => employees.TryGetValue(id, out var e) ? $"{e.FirstName} {e.LastName}" : "Okänd anställd";
+
+    // Vardagar (mån–fre) i perioden, båda datumen inräknade
+    private int WorkDays
+    {
+        get
+        {
+            var days = 0;
+            for (var d = loadedFrom; d <= loadedTo; d = d.AddDays(1))
+                if (d.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
+                    days++;
+            return days;
+        }
+    }
+
+    // Tillgänglig tid tar hänsyn till sysselsättningsgraden, t.ex. 50 % ger halva tiden
+    private decimal? Utilization(Guid employeeId, decimal hours)
+    {
+        var rate = employees.TryGetValue(employeeId, out var e) ? e.EmployeeRate : 100;
+        var available = WorkDays * HoursPerDay * rate / 100;
+        return available > 0 ? hours / available * 100 : null;
+    }
     private string CustomerName(Guid id) => customerNames.GetValueOrDefault(id, "Okänd kund");
 }

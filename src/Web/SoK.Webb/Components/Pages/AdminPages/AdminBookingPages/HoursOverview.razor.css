@@ -32,7 +32,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
     gap: 1.5rem;
-    align-items: start;
+    align-items: stretch;
 }
 
 .hours-list {
@@ -56,3 +56,36 @@
         .hours-list li span:last-child {
             white-space: nowrap;
         }
+
+.hours-note {
+    margin: 0 0 0.75rem;
+    font-size: 0.85rem;
+    color: #6b665e;
+}
+
+.hours-list li.hours-employee {
+    display: block;
+}
+
+.hours-employee-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+    .hours-employee-row span:last-child {
+        white-space: nowrap;
+    }
+
+.hours-bar {
+    height: 6px;
+    margin-top: 0.4rem;
+    border-radius: 3px;
+    background: #eee8df;
+    overflow: hidden;
+}
+
+    .hours-bar div {
+        height: 100%;
+        background: var(--color-yellow);
+    }

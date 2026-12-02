@@ -10,12 +10,22 @@
 @inject ICustomerApiClient CustomerClient
 @inject NavigationManager Navigation
 
+@inject IWebHostEnvironment Env
+@using SoK.Webb.Data
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+
 <PageTitle>Kundregister</PageTitle>
 
 <div class="admin-page">
     <div class="admin-page-header">
         <h2>Kundregister</h2>
         @* <a class="admin-btn admin-btn-primary" href="/createemployee">+ Ny anställd</a> *@
+
+        @if (Env.IsDevelopment())
+        {
+            <button class="admin-btn admin-btn-secondary" @onclick="CreateMissingAccounts">Skapa saknade konton</button>
+        }
     </div>
 
     <input class="admin-search"
@@ -24,7 +34,11 @@
            @bind="search"
            @bind:event="oninput" />
 
-    
+    @if (message is not null)
+    {
+        <p class="admin-alert">@message</p>
+    }
+
     @if (!FilteredCustomers.Any())
     {
         <p class="empty">Inga kunder matchar sökningen.</p>
@@ -75,6 +89,7 @@
     private List<CustomerResponseDto> Customers { get; set; } = new();
     
     private string search = "";
+    private string? message;
 
     protected override async Task OnInitializedAsync()
     {
@@ -119,4 +134,38 @@
             .Where(MatchesSearch)
             .OrderByDescending(e => e.IsActive)
             .ThenBy(e => e.CustomerNumber);
+
+    private async Task CreateMissingAccounts()
+    {
+        var created = 0;
+
+        foreach (var c in Customers.Where(c => c.IsActive))
+        {
+            // Hoppa över de som redan har ett konto
+            if (UserManager.Users.Any(u => u.CustomerId == c.Id)) continue;
+            if (await UserManager.FindByEmailAsync(c.Email) is not null) continue;
+
+            // Lösenord: !Förnamn123. Företag använder kontaktpersonens förnamn, t.ex. !Lars123
+            var name = c.CustomerType == CustomerType.Company ? c.ContactPerson : c.FirstName;
+            var firstName = name?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Kund";
+            var password = "!" + char.ToUpper(firstName[0]) + firstName.Substring(1).ToLower() + "123";
+
+            var user = new ApplicationUser
+            {
+                UserName = c.Email,
+                Email = c.Email,
+                EmailConfirmed = true,
+                CustomerId = c.Id
+            };
+
+            var result = await UserManager.CreateAsync(user, password);
+            if (result.Succeeded)
+            {
+                await UserManager.AddToRoleAsync(user, "Customer");
+                created++;
+            }
+        }
+
+        message = $"{created} konton skapades.";
+    }
 }

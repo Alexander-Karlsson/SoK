@@ -1,5 +1,7 @@
 using Bookings.Infrastructure;
 using Bookings.Application;
+using Bookings.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +23,19 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<BookingDbContext>();
+
+    db.Database.Migrate();
+
+    if (!db.Bookings.Any() && !db.Machines.Any() && !db.BusinessServices.Any())
+    {
+        var path = Path.Combine(app.Environment.ContentRootPath,
+            "..", "Bookings.Infrastructure", "Seed", "SeedBookings.sql");
+        var sql = File.ReadAllText(path);
+        db.Database.ExecuteSqlRaw(sql);
+    }
 }
 
 app.UseHttpsRedirection();

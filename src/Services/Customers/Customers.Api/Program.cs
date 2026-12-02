@@ -1,4 +1,6 @@
 using Customers.Infrastructure;
+using Customers.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using Customers.Api.Exceptions;
 
@@ -29,6 +31,19 @@ app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<CustomersDbContext>();
+
+    db.Database.Migrate();
+
+    if (!db.Customers.Any())
+    {
+        var path = Path.Combine(app.Environment.ContentRootPath,
+            "..", "Customers.Infrastructure", "Seed", "SeedCustomers.sql");
+        var sql = File.ReadAllText(path);
+        db.Database.ExecuteSqlRaw(sql);
+    }
 }
 
 app.UseHttpsRedirection();

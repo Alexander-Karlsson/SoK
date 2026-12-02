@@ -66,22 +66,25 @@
         <InputTextArea class="form-control" rows="3" @bind-Value="Model.StandardText" />
     </FormCardComponent>
 
-    <FormCardComponent Title="Giltighet">
-        <div class="form-text mb-3">Lämna tomt om mallen ska gälla hela tiden</div>
+    @if (ShowDates)
+    {
+        <FormCardComponent Title="Giltighet">
+            <div class="form-text mb-3">Lämna tomt om mallen ska gälla hela tiden</div>
 
-        <div class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label">Från</label>
-                <div class="form-text">Från vilken dag mallen kan väljas</div>
-                <InputDate class="form-control" @bind-Value="Model.ActiveFrom" />
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Från</label>
+                    <div class="form-text">Från vilken dag mallen kan väljas</div>
+                    <InputDate class="form-control" @bind-Value="Model.ActiveFrom" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Till</label>
+                    <div class="form-text">Till och med vilken dag mallen kan väljas</div>
+                    <InputDate class="form-control" @bind-Value="Model.ActiveUntil" />
+                </div>
             </div>
-            <div class="col-md-6">
-                <label class="form-label">Till</label>
-                <div class="form-text">Till och med vilken dag mallen kan väljas</div>
-                <InputDate class="form-control" @bind-Value="Model.ActiveUntil" />
-            </div>
-        </div>
-    </FormCardComponent>
+        </FormCardComponent>
+    }
 
     <div class="d-flex justify-content-between">
         <a href="/templates" class="btn btn-back">Tillbaka</a>
@@ -95,6 +98,9 @@
 
     [Parameter]
     public string ButtonText { get; set; } = "Spara";
+
+    [Parameter]
+    public Boolean ShowDates { get; set; } = true;
 
     [Parameter]
     public EventCallback OnValidSubmit { get; set; }

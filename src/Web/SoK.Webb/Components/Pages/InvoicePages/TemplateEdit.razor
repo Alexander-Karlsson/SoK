@@ -1,8 +1,9 @@
 ﻿@page "/templates/edit/{TemplateId:guid}"
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
-@using Microsoft.AspNetCore.Authorization
 @using Invoices.Application.Dtos
+@using Invoices.Application.Helpers
+@using Microsoft.AspNetCore.Authorization
 @using SoK.Webb.Clients
 @using SoK.Webb.Components.InvoiceComponents
 
@@ -30,7 +31,10 @@
     }
     else
     {
-        <TemplateFormComponent Model="template" ButtonText="Spara ändringar" OnValidSubmit="UpdateTemplate" />
+        <TemplateFormComponent Model="template"
+                               ButtonText="Spara ändringar"
+                               ShowDates="@(TemplateId != TemplateDefaults.StandardTemplateId)"
+                               OnValidSubmit="UpdateTemplate" />
     }
 </div>
 

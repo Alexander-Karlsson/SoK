@@ -1,6 +1,6 @@
 ﻿.admin-details-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
     gap: 1.5rem;
     margin-bottom: 1.5rem;
 }
@@ -27,6 +27,8 @@ dt {
 dd {
     margin: 0;
     color: var(--color-text);
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .admin-actions-bar {
@@ -62,4 +64,11 @@ dd {
 
 .admin-status-card .admin-alert {
     margin: 1rem 0 0;
+}
+
+@media (max-width: 480px) {
+    dl > div {
+        grid-template-columns: 1fr;
+        gap: 0.2rem;
+    }
 }

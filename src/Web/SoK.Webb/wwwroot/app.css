@@ -375,3 +375,10 @@ body {
     color: var(--color-dark);
     margin: 1.5rem 0 0.75rem;
 }
+
+/* Media queries */
+@media (max-width: 640px) {
+    .admin-page {
+        padding: 1rem 0.75rem;
+    }
+}

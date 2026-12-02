@@ -1,6 +1,6 @@
 ﻿.admin-form-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
     gap: 1.5rem;
     align-items: start;
 }
@@ -76,4 +76,15 @@
 
 .admin-checkbox-field ::deep input[type="checkbox"]:disabled {
     cursor: not-allowed;
+}
+
+/* Media queries */
+@media (max-width: 480px) {
+    .admin-page {
+        padding: 1.25rem 0.75rem;
+    }
+
+    .admin-card {
+        padding: 1rem;
+    }
 }

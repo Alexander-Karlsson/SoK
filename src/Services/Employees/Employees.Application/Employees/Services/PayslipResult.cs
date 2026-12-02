@@ -7,5 +7,6 @@ public enum PayslipResult
     PayrollNotFound,
     AlreadyExists,
     PayslipNotFound,
-    NotEmployed
+    NotEmployed,
+    TooEarlyToGeneratePayslip
 }

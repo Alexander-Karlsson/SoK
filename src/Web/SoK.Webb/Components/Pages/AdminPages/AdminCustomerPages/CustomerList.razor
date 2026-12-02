@@ -78,7 +78,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        Customers = await CustomerClient.GetAllCustomersAsync();
+        Customers = await CustomerClient.GetAllAsync();
     }
 
     private void ViewDetails(Guid id)

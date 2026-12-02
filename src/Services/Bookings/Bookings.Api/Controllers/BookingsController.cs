@@ -266,4 +266,17 @@ public class BookingsController(BookingAppService service) : ControllerBase
             return BadRequest(ex.Message);
         }
     }
+
+    [HttpGet("time/summary")]
+    public async Task<IActionResult> GetHoursSummary([FromQuery] DateOnly from, [FromQuery] DateOnly to)
+    {
+        try
+        {
+            return Ok(await service.GetHoursSummaryAsync(from, to));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
 }

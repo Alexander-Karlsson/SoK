@@ -1,0 +1,132 @@
+@page "/hoursoverview"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
+@using Bookings.Application.Bookings.DTOs.Response
+@using SoK.Webb.Clients
+@using SoK.Webb.Services.Customers
+@inject AssignmentApiClient AssignmentApiClient
+@inject EmployeeApiClient EmployeeApiClient
+@inject ICustomerApiClient CustomerApiClient
+
+<PageTitle>Timöversikt</PageTitle>
+
+<div class="admin-page">
+    <div class="admin-page-header">
+        <h2>Timöversikt</h2>
+    </div>
+
+    <div class="hours-filter">
+        <label>
+            Från
+            <input type="date" @bind="from" />
+        </label>
+        <label>
+            Till
+            <input type="date" @bind="to" />
+        </label>
+        <button class="admin-btn admin-btn-primary" @onclick="LoadAsync" disabled="@loading">Visa</button>
+    </div>
+
+    @if (error is not null)
+    {
+        <p class="admin-alert admin-alert-error">@error</p>
+    }
+
+    @if (loading)
+    {
+        <p class="empty">Laddar...</p>
+    }
+    else if (rows.Count == 0)
+    {
+        <p class="empty">Ingen rapporterad tid under perioden.</p>
+    }
+    else
+    {
+        <p class="hours-total">Totalt <strong>@rows.Sum(r => r.Hours).ToString("0.##") h</strong></p>
+
+        <div class="hours-grid">
+            <section class="admin-card">
+                <h4>Per anställd</h4>
+                <ul class="hours-list">
+                    @foreach (var g in rows.GroupBy(r => r.EmployeeId).OrderByDescending(g => g.Sum(r => r.Hours)))
+                    {
+                        <li>
+                            <span>@EmployeeName(g.Key)</span>
+                            <span>@g.Sum(r => r.Hours).ToString("0.##") h</span>
+                        </li>
+                    }
+                </ul>
+            </section>
+
+            <section class="admin-card">
+                <h4>Per kund</h4>
+                <ul class="hours-list">
+                    @foreach (var g in rows.GroupBy(r => r.CustomerId).OrderByDescending(g => g.Sum(r => r.Hours)))
+                    {
+                        <li>
+                            <span>@CustomerName(g.Key)</span>
+                            <span>@g.Sum(r => r.Hours).ToString("0.##") h</span>
+                        </li>
+                    }
+                </ul>
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    private DateOnly from = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private DateOnly to = DateOnly.FromDateTime(DateTime.Today);
+    private List<HoursSummaryResponse> rows = [];
+    private Dictionary<Guid, string> employeeNames = [];
+    private Dictionary<Guid, string> customerNames = [];
+    private bool loading = true;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            employeeNames = (await EmployeeApiClient.GetAllAsync())
+                .ToDictionary(e => e.Id, e => $"{e.FirstName} {e.LastName}");
+        }
+        catch (HttpRequestException)
+        {
+            // Namnen visas som "Okänd anställd" om Employees inte svarar
+        }
+
+        try
+        {
+            customerNames = (await CustomerApiClient.GetAllAsync())
+                .ToDictionary(c => c.Id, c => c.DisplayName());
+        }
+        catch (HttpRequestException)
+        {
+            // Namnen visas som "Okänd kund" om Customers inte svarar
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        error = null;
+
+        try
+        {
+            rows = await AssignmentApiClient.GetHoursSummaryAsync(from, to);
+        }
+        catch (HttpRequestException)
+        {
+            rows = [];
+            error = "Kunde inte hämta timmarna. Kontrollera datumen och försök igen.";
+        }
+
+        loading = false;
+    }
+
+    private string EmployeeName(Guid id) => employeeNames.GetValueOrDefault(id, "Okänd anställd");
+    private string CustomerName(Guid id) => customerNames.GetValueOrDefault(id, "Okänd kund");
+}

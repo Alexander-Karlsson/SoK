@@ -185,4 +185,13 @@ public class BookingRepository(BookingDbContext context) : IBookingRepository
         context.TimeEntries.Remove(entry);
         await context.SaveChangesAsync();
     }
+
+    public async Task<IReadOnlyList<HoursSummaryResponse>> GetHoursSummaryAsync(DateOnly fromDate, DateOnly toDate)
+    => await (from t in context.TimeEntries
+              join bs in context.BookingServices on t.BookingServiceId equals bs.Id
+              join b in context.Bookings on bs.BookingId equals b.Id
+              where t.WorkDate >= fromDate && t.WorkDate <= toDate
+              group t by new { t.EmployeeId, b.CustomerId } into g
+              select new HoursSummaryResponse(g.Key.EmployeeId, g.Key.CustomerId, g.Sum(t => t.Hours)))
+            .ToListAsync();
 }

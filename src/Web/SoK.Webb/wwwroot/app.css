@@ -169,6 +169,16 @@ body {
     color: #9b2c2c;
 }
 
+.booking-badge-pending {
+    background: #fbf1d9;
+    color: #8a6410;
+}
+
+.booking-badge-completed {
+    background: #ebe8e3;
+    color: #5c5750;
+}
+
 .empty {
     color: #6b665e;
     font-style: italic;

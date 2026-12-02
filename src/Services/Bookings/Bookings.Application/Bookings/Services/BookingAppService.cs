@@ -528,4 +528,12 @@ public class BookingAppService(IBookingRepository repo, IMachineRepository machi
 
         return await repo.GetTimeEntriesForEmployeeAsync(employeeId, from, to);
     }
+
+    public async Task<IReadOnlyList<HoursSummaryResponse>> GetHoursSummaryAsync(DateOnly from, DateOnly to)
+    {
+        if (to < from)
+            throw new ArgumentException("Slutdatum kan inte vara före startdatum.");
+
+        return await repo.GetHoursSummaryAsync(from, to);
+    }
 }

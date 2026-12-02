@@ -42,6 +42,7 @@
     .booking-items li {
         display: flex;
         justify-content: space-between;
+        align-items: center;
         gap: 1rem;
         padding: 0.6rem 0;
         border-bottom: 1px solid #eee8df;
@@ -51,7 +52,7 @@
             border-bottom: none;
         }
 
-        .booking-items li span:last-child {
+        .booking-items li span:last-of-type {
             color: #6b665e;
             white-space: nowrap;
         }

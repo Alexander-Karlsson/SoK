@@ -1,0 +1,108 @@
+﻿@page "/mina-sidor/bokningar"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Customer")]
+@using Bookings.Application.Bookings.DTOs.Response
+@using Bookings.Domain.Enums
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using SoK.Webb.Clients
+@using SoK.Webb.Components.BookingComponents
+@using SoK.Webb.Data
+@inject UserManager<ApplicationUser> UserManager
+@inject BookingApiClient BookingApiClient
+
+<PageTitle>Mina bokningar</PageTitle>
+
+<div class="admin-page">
+    <div class="admin-page-header">
+        <h2>Mina bokningar</h2>
+        <div class="my-bookings-actions">
+            <a class="admin-btn admin-btn-secondary" href="/mina-sidor">← Tillbaka</a>
+            <a class="admin-btn admin-btn-primary" href="/book">+ Ny bokning</a>
+        </div>
+    </div>
+
+    @if (loading)
+    {
+        <p class="empty">Laddar...</p>
+    }
+    else if (error is not null)
+    {
+        <p class="admin-alert admin-alert-error">@error</p>
+    }
+    else
+    {
+        <h4>Kommande</h4>
+        @if (Upcoming.Count == 0)
+        {
+            <p class="empty">Du har inga kommande bokningar.</p>
+        }
+        else
+        {
+            <div class="my-bookings-grid">
+                @foreach (var b in Upcoming)
+                {
+                    <BookingCard Booking="b" />
+                }
+            </div>
+        }
+
+        <h4 class="my-bookings-heading">Tidigare</h4>
+        @if (Past.Count == 0)
+        {
+            <p class="empty">Inga tidigare bokningar.</p>
+        }
+        else
+        {
+            <div class="my-bookings-grid">
+                @foreach (var b in Past)
+                {
+                    <BookingCard Booking="b" />
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private List<BookingSummaryResponse> bookings = [];
+    private bool loading = true;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthState;
+        var user = await UserManager.GetUserAsync(state.User);
+
+        if (user?.CustomerId is null)
+        {
+            error = "Ditt konto är inte kopplat till en kund. Kontakta oss.";
+            loading = false;
+            return;
+        }
+
+        try
+        {
+            bookings = await BookingApiClient.GetAllAsync(user.CustomerId);
+        }
+        catch (HttpRequestException)
+        {
+            error = "Bokningarna kunde inte hämtas. Försök igen senare.";
+        }
+
+        loading = false;
+    }
+
+    private bool IsUpcoming(BookingSummaryResponse b) =>
+        b.Status is BookingStatus.Booked or BookingStatus.Pending
+        && (b.EndsAt ?? b.StartsAt) > DateTime.Now;
+
+    private List<BookingSummaryResponse> Upcoming =>
+        bookings.Where(IsUpcoming).OrderBy(b => b.StartsAt).ToList();
+
+    private List<BookingSummaryResponse> Past =>
+        bookings.Where(b => !IsUpcoming(b)).OrderByDescending(b => b.StartsAt).ToList();
+}

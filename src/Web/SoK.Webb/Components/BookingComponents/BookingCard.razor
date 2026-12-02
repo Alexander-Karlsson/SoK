@@ -1,0 +1,18 @@
+﻿@using Bookings.Application.Bookings.DTOs.Response
+
+<a class="admin-card my-booking-card" href="/mina-sidor/bokningar/@Booking.Id">
+    <div class="my-booking-card-top">
+        <strong>@Booking.StartsAt.ToString("d MMM yyyy", Sv)</strong>
+        <span class="admin-badge @Booking.Status.ToBadgeClass()">@Booking.Status.ToSwedish()</span>
+    </div>
+    <span>@Booking.StartsAt.ToString("HH:mm") – @Booking.EndsAt?.ToString(SameDay ? "HH:mm" : "d MMM HH:mm", Sv)</span>
+</a>
+
+@code {
+    [Parameter, EditorRequired]
+    public BookingSummaryResponse Booking { get; set; } = default!;
+
+    private static readonly System.Globalization.CultureInfo Sv = new("sv-SE");
+
+    private bool SameDay => Booking.EndsAt?.Date == Booking.StartsAt.Date;
+}

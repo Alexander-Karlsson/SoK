@@ -45,7 +45,7 @@ else
                     <input type="checkbox"
                            checked="@selectedMachines.Contains(m.Id)"
                            @onchange="e => ToggleMachine(m.Id, (bool)e.Value!)" />
-                    <span>@m.Name (@m.RegistrationNumber)</span>
+                    <span><strong>@m.Type</strong> · @m.Name (@m.RegistrationNumber)</span>
                     <span class="booking-price">@m.PricePerDay.ToString("N2") kr/dag</span>
                 </label>
             }

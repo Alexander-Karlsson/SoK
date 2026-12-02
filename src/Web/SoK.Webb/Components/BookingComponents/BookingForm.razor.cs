@@ -40,7 +40,11 @@ public partial class BookingForm
     {
         try
         {
-            machines = (await CatalogApiClient.GetMachinesAsync()).Where(m => !m.IsOutOfService).ToList();
+            machines = (await CatalogApiClient.GetMachinesAsync())
+                .Where(m => !m.IsOutOfService)
+                .OrderBy(m => m.Type)
+                .ThenBy(m => m.Name)
+                .ToList();
             services = (await CatalogApiClient.GetServicesAsync()).Where(s => s.IsActive).ToList();
         }
         catch (HttpRequestException)

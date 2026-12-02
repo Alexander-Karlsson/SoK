@@ -223,6 +223,7 @@ public class InvoiceService(IInvoiceRepository repo, ITemplateRepository templat
 
             CanMarkAsSent = IsAllowedStatusChange(invoice.Status, InvoiceStatus.Sent),
             CanMarkAsPaid = IsAllowedStatusChange(invoice.Status, InvoiceStatus.Paid),
+            IsDraft = invoice.Status == InvoiceStatus.Draft,
 
             Lines = lines.Select(l => new InvoiceLineResponse
             {

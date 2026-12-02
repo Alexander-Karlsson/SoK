@@ -18,6 +18,7 @@ public class InvoiceResponse
     public string StatusText { get; set; } = string.Empty;
     public bool CanMarkAsSent { get; set; }
     public bool CanMarkAsPaid { get; set; }
+    public bool IsDraft { get; set; }
 
 
     public List<InvoiceLineResponse> Lines { get; set; } = [];

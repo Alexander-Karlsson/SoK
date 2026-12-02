@@ -252,7 +252,7 @@
                             <select @bind="selectedTemplateId">
                                 @foreach (var t in templates)
                                 {
-                                    <option value="@t.Id">@t.CompanyName</option>
+                                    <option value="@t.Id">@t.StandardText</option>
                                 }
                             </select>
                         </label>

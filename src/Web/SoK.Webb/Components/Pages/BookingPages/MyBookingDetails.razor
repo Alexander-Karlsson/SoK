@@ -1,0 +1,163 @@
+﻿@page "/mina-sidor/bokningar/{Id:guid}"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Customer")]
+@using Bookings.Application.Bookings.DTOs.Response
+@using Bookings.Domain.Enums
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using SoK.Webb.Clients
+@using SoK.Webb.Data
+@inject UserManager<ApplicationUser> UserManager
+@inject BookingApiClient BookingApiClient
+
+<PageTitle>Min bokning</PageTitle>
+
+<div class="admin-page">
+    <div class="admin-page-header">
+        <h2>Min bokning</h2>
+        <a class="admin-btn admin-btn-secondary" href="/mina-sidor/bokningar">← Tillbaka</a>
+    </div>
+
+    @if (loading)
+    {
+        <p class="empty">Laddar...</p>
+    }
+    else if (booking is null)
+    {
+        <p class="empty">Bokningen finns inte.</p>
+    }
+    else
+    {
+        @if (error is not null)
+        {
+            <p class="admin-alert admin-alert-error">@error</p>
+        }
+
+        <div class="my-booking-grid">
+            <section class="admin-card">
+                <h4>Översikt</h4>
+                <dl class="my-booking-facts">
+                    <dt>Status</dt>
+                    <dd><span class="admin-badge @booking.Status.ToBadgeClass()">@booking.Status.ToSwedish()</span></dd>
+
+                    <dt>Start</dt>
+                    <dd>@booking.StartsAt.ToString("yyyy-MM-dd HH:mm")</dd>
+
+                    <dt>Slut</dt>
+                    <dd>@booking.EndsAt?.ToString("yyyy-MM-dd HH:mm")</dd>
+
+                    @if (booking.InvoiceId is not null)
+                    {
+                        <dt>Faktura</dt>
+                        <dd><a href="/invoices/@booking.InvoiceId">Visa faktura</a></dd>
+                    }
+                </dl>
+            </section>
+
+            <section class="admin-card">
+                <h4>Tjänster</h4>
+                @if (booking.Services.Count == 0)
+                {
+                    <p class="empty">Inga tjänster.</p>
+                }
+                else
+                {
+                    <ul class="my-booking-list">
+                        @foreach (var s in booking.Services)
+                        {
+                            <li>
+                                <span>@s.Name</span>
+                                <span>ca @s.EstimatedHours.ToString("0.#") h</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+
+            <section class="admin-card">
+                <h4>Maskiner</h4>
+                @if (booking.Machines.Count == 0)
+                {
+                    <p class="empty">Inga maskiner.</p>
+                }
+                else
+                {
+                    <ul class="my-booking-list">
+                        @foreach (var m in booking.Machines)
+                        {
+                            <li><span>@m.Name</span></li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+
+        @if (CanCancel)
+        {
+            <div class="my-booking-cancel">
+                @if (!confirmCancel)
+                {
+                    <button class="admin-btn admin-btn-danger" @onclick="() => confirmCancel = true">Avboka</button>
+                }
+                else
+                {
+                    <span>Vill du avboka? Det går inte att ångra.</span>
+                    <button class="admin-btn admin-btn-danger" @onclick="CancelAsync" disabled="@busy">Ja, avboka</button>
+                    <button class="admin-btn admin-btn-secondary" @onclick="() => confirmCancel = false" disabled="@busy">Nej</button>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private BookingResponse? booking;
+    private bool loading = true;
+    private bool confirmCancel;
+    private bool busy;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthState;
+        var user = await UserManager.GetUserAsync(state.User);
+
+        try
+        {
+            var result = await BookingApiClient.GetByIdAsync(Id);
+
+            // Visa bara kundens egna bokningar
+            if (result is not null && result.CustomerId == user?.CustomerId)
+                booking = result;
+        }
+        catch (HttpRequestException)
+        {
+            error = "Bokningen kunde inte hämtas. Försök igen senare.";
+        }
+
+        loading = false;
+    }
+
+    // Kunden kan avboka fram till start, men inte en bokning som pågår eller är klar
+    private bool CanCancel => booking is not null
+        && booking.Status is BookingStatus.Booked or BookingStatus.Pending
+        && booking.StartsAt > DateTime.Now;
+
+    private async Task CancelAsync()
+    {
+        busy = true;
+        error = await BookingApiClient.CancelAsync(Id);
+
+        if (error is null)
+            booking = await BookingApiClient.GetByIdAsync(Id);
+
+        confirmCancel = false;
+        busy = false;
+    }
+}

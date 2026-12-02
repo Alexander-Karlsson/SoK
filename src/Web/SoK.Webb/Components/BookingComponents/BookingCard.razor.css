@@ -1,0 +1,20 @@
+.my-booking-card {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    color: inherit;
+    text-decoration: none;
+    transition: box-shadow .15s ease, transform .15s ease;
+}
+
+    .my-booking-card:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, .08);
+        transform: translateY(-1px);
+    }
+
+.my-booking-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+}

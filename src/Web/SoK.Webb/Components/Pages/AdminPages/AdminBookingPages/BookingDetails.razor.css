@@ -23,11 +23,6 @@
         word-break: break-all;
     }
 
-.booking-badge-completed {
-    background: #ebe8e3;
-    color: #5c5750;
-}
-
 .booking-small-btn {
     padding: 0.3rem 0.8rem;
     font-size: 0.85rem;

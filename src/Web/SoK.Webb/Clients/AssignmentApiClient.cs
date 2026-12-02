@@ -140,6 +140,15 @@ public class AssignmentApiClient(HttpClient httpClient)
             $"api/bookings/time?employeeId={employeeId}&from={fromText}&to={toText}", jsonOptions) ?? [];
     }
 
+    public async Task<List<HoursSummaryResponse>> GetHoursSummaryAsync(DateOnly from, DateOnly to)
+    {
+        var fromText = from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var toText = to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        return await httpClient.GetFromJsonAsync<List<HoursSummaryResponse>>(
+            $"api/bookings/time/summary?from={fromText}&to={toText}", jsonOptions) ?? [];
+    }
+
     public async Task<string?> UpdateTimeAsync(Guid entryId, UpdateTimeEntryRequest request)
     {
         var response = await httpClient.PutAsJsonAsync($"api/bookings/time/{entryId}", request, jsonOptions);

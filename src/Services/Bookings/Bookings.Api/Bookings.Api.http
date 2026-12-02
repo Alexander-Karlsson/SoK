@@ -474,3 +474,9 @@ DELETE {{Bookings.Api_HostAddress}}/api/bookings/time/{{entryId}}?employeeId={{e
 
 ### Ta bort igen: ska ge 404
 DELETE {{Bookings.Api_HostAddress}}/api/bookings/time/{{entryId}}?employeeId={{employeeId}}
+
+### Timöversikt per anställd och kund
+GET {{Bookings.Api_HostAddress}}/api/bookings/time/summary?from=2026-11-01&to=2026-12-31
+
+### Timöversikt med slutdatum före startdatum: ska ge 400
+GET {{Bookings.Api_HostAddress}}/api/bookings/time/summary?from=2026-12-31&to=2026-11-01

@@ -293,6 +293,25 @@ public class BookingAppService(IBookingRepository repo, IMachineRepository machi
         return true;
     }
 
+    public async Task<bool> RemoveServiceAsync(Guid bookingId, Guid serviceId)
+    {
+        var details = await repo.GetBookingDetailsAsync(bookingId);
+
+        if (details is null || !details.Services.Any(s => s.ServiceId == serviceId))
+            return false;
+
+        if (details.Booking.Status != BookingStatus.Booked)
+            throw new InvalidOperationException("Tjänster kan bara tas bort på bokade bokningar.");
+
+        if (details.Services.Count == 1 && details.Machines.Count == 0 && details.Employees.Count == 0)
+            throw new InvalidOperationException("Bokningen måste ha minst en tjänst, maskin eller anställd kvar. Avboka den i stället.");
+
+        if (!await repo.TryRemoveServiceAsync(bookingId, serviceId))
+            throw new InvalidOperationException("Tjänsten har rapporterad tid. Ta bort tiden först.");
+
+        return true;
+    }
+
     public async Task<bool> FinishServiceAsync(Guid bookingId, Guid serviceId, FinishServiceRequest request)
     {
         if (request.EmployeeId == Guid.Empty)
@@ -407,7 +426,7 @@ public class BookingAppService(IBookingRepository repo, IMachineRepository machi
 
     public async Task<bool> UpdateTimeEntryAsync(Guid entryId, UpdateTimeEntryRequest request)
     {
-        var note = ValidateTimeInput(request.EmployeeId, request.Hours, request.Note);
+        ValidateTimeInput(request.EmployeeId, request.Hours, request.Note);
 
         var details = await repo.GetTimeEntryDetailsAsync(entryId);
 
@@ -415,22 +434,54 @@ public class BookingAppService(IBookingRepository repo, IMachineRepository machi
             return false;
 
         EnsureCanChangeTime(details, request.EmployeeId);
-        ValidateWorkDate(details.Booking, request.WorkDate);
+        await ChangeTimeAsync(details, request.WorkDate, request.Hours, request.Note);
+        return true;
+    }
+
+    // Admin får ändra all tid, även på klarmarkerade uppdrag
+    public async Task<bool> AdminUpdateTimeEntryAsync(Guid entryId, AdminUpdateTimeEntryRequest request)
+    {
+        var details = await repo.GetTimeEntryDetailsAsync(entryId);
+
+        if (details is null)
+            return false;
+
+        EnsureBookingOpen(details);
+        await ChangeTimeAsync(details, request.WorkDate, request.Hours, request.Note);
+        return true;
+    }
+
+    public async Task<bool> AdminDeleteTimeEntryAsync(Guid entryId)
+    {
+        var details = await repo.GetTimeEntryDetailsAsync(entryId);
+
+        if (details is null)
+            return false;
+
+        EnsureBookingOpen(details);
+        await repo.DeleteTimeEntryAsync(details.Entry);
+        return true;
+    }
+
+    private async Task ChangeTimeAsync(TimeEntryDetails details, DateOnly workDate, decimal hours, string? note)
+    {
+        var employeeId = details.Entry.EmployeeId;
+        var trimmed = ValidateTimeInput(employeeId, hours, note);
+        ValidateWorkDate(details.Booking, workDate);
 
         // Räkna bort postens egna timmar om den redan ligger på samma dag
-        var reported = await repo.GetReportedHoursAsync(request.EmployeeId, request.WorkDate);
-        if (details.Entry.WorkDate == request.WorkDate)
+        var reported = await repo.GetReportedHoursAsync(employeeId, workDate);
+        if (details.Entry.WorkDate == workDate)
             reported -= details.Entry.Hours;
 
-        if (reported + request.Hours > BookingValidation.MaxHoursPerDay)
+        if (reported + hours > BookingValidation.MaxHoursPerDay)
             throw new InvalidOperationException($"Den anställda har redan rapporterat {reported} timmar den dagen.");
 
-        details.Entry.WorkDate = request.WorkDate;
-        details.Entry.Hours = request.Hours;
-        details.Entry.Note = note;
+        details.Entry.WorkDate = workDate;
+        details.Entry.Hours = hours;
+        details.Entry.Note = trimmed;
 
         await repo.SaveChangesAsync();
-        return true;
     }
 
     public async Task<bool> DeleteTimeEntryAsync(Guid entryId, Guid employeeId)
@@ -480,11 +531,16 @@ public class BookingAppService(IBookingRepository repo, IMachineRepository machi
         if (details.Entry.EmployeeId != employeeId)
             throw new InvalidOperationException("Du kan bara ändra din egen tid.");
 
-        if (details.Booking.Status != BookingStatus.Booked)
-            throw new InvalidOperationException("Tid kan bara ändras på bokade uppdrag.");
+        EnsureBookingOpen(details);
 
         if (details.Service.FinishedAt is not null)
             throw new InvalidOperationException("Uppdraget är klarmarkerat. Ångra klarmarkeringen först.");
+    }
+
+    private static void EnsureBookingOpen(TimeEntryDetails details)
+    {
+        if (details.Booking.Status != BookingStatus.Booked)
+            throw new InvalidOperationException("Tid kan bara ändras på bokade uppdrag.");
     }
 
     public async Task<IReadOnlyList<ServiceTimeResponse>?> GetReportedTimeAsync(Guid bookingId)

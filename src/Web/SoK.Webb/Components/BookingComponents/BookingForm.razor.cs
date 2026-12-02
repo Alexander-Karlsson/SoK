@@ -84,13 +84,24 @@ public partial class BookingForm
         else selectedEmployees.Remove(id);
     }
 
-    
-
+    // Anropas från sidans knapp, så formuläret måste rita om sig självt för att visa felet
     public async Task SaveAsync()
     {
         if (loading || busy)
             return;
 
+        try
+        {
+            await CreateAsync();
+        }
+        finally
+        {
+            StateHasChanged();
+        }
+    }
+
+    private async Task CreateAsync()
+    {
         error = null;
 
         if (CustomerId is null)

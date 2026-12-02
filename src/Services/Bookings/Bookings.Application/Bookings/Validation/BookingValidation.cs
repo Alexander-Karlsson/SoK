@@ -4,7 +4,6 @@ namespace Bookings.Application.Bookings.Validation;
 
 public static class BookingValidation
 {
-    public const int MinRentalDays = 1;
     public const int MaxRentalDays = 30;
     public const int HoursPerDay = 8;
     public const decimal MaxHoursPerDay = 24;
@@ -45,12 +44,11 @@ public static class BookingValidation
         if (endsAt is null)
             return;
 
-        var length = endsAt.Value - startsAt;
+        // Del av en dag går att boka, t.ex. 07–16. Maskiner faktureras per påbörjad dag.
+        if (endsAt <= startsAt)
+            throw new ArgumentException("Slutet måste vara efter starten.");
 
-        if (length < TimeSpan.FromDays(MinRentalDays))
-            throw new ArgumentException($"En bokning måste vara minst {MinRentalDays} dag.");
-
-        if (length > TimeSpan.FromDays(MaxRentalDays))
+        if (endsAt.Value - startsAt > TimeSpan.FromDays(MaxRentalDays))
             throw new ArgumentException($"En bokning får vara högst {MaxRentalDays} dagar.");
     }
 

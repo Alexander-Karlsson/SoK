@@ -93,7 +93,7 @@ POST {{Bookings.Api_HostAddress}}/api/bookings/{{bookingId}}/cancel
 ### Ta bort bokning
 DELETE {{Bookings.Api_HostAddress}}/api/bookings/{{bookingId}}
 
-### Ska ge 400: kortare än 1 dag
+### Ska ge 400: slutet före starten
 POST {{Bookings.Api_HostAddress}}/api/bookings
 Content-Type: application/json
 
@@ -101,6 +101,19 @@ Content-Type: application/json
   "customerId": "{{customerId}}",
   "startsAt": "2026-12-09T07:00:00Z",
   "endsAt": "2026-12-07T16:00:00Z",
+  "machines": [
+    { "machineId": "{{machineId}}" }
+  ]
+}
+
+### Ska ge 201: maskin del av en dag (07–16), faktureras som 1 dag
+POST {{Bookings.Api_HostAddress}}/api/bookings
+Content-Type: application/json
+
+{
+  "customerId": "{{customerId}}",
+  "startsAt": "2026-12-28T07:00:00Z",
+  "endsAt": "2026-12-28T16:00:00Z",
   "machines": [
     { "machineId": "{{machineId}}" }
   ]
@@ -474,6 +487,34 @@ DELETE {{Bookings.Api_HostAddress}}/api/bookings/time/{{entryId}}?employeeId={{e
 
 ### Ta bort igen: ska ge 404
 DELETE {{Bookings.Api_HostAddress}}/api/bookings/time/{{entryId}}?employeeId={{employeeId}}
+
+### Admin ändrar en tidsrapport, även på klarmarkerat uppdrag: ska ge 204
+PUT {{Bookings.Api_HostAddress}}/api/bookings/admin/time/{{entryId}}
+Content-Type: application/json
+
+{
+  "workDate": "2026-12-01",
+  "hours": 7.5,
+  "note": "Rättad av admin"
+}
+
+### Admin ändrar till 25 timmar: ska ge 400
+PUT {{Bookings.Api_HostAddress}}/api/bookings/admin/time/{{entryId}}
+Content-Type: application/json
+
+{
+  "workDate": "2026-12-01",
+  "hours": 25
+}
+
+### Admin tar bort en tidsrapport: ska ge 204
+DELETE {{Bookings.Api_HostAddress}}/api/bookings/admin/time/{{entryId}}
+
+### Ta bort en tjänst utan rapporterad tid: ska ge 204
+DELETE {{Bookings.Api_HostAddress}}/api/bookings/{{bookingId}}/services/{{serviceId}}
+
+### Ta bort samma tjänst igen: ska ge 404
+DELETE {{Bookings.Api_HostAddress}}/api/bookings/{{bookingId}}/services/{{serviceId}}
 
 ### Timöversikt per anställd och kund
 GET {{Bookings.Api_HostAddress}}/api/bookings/time/summary?from=2026-11-01&to=2026-12-31

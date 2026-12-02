@@ -28,4 +28,5 @@ public interface IBookingRepository
     Task SaveChangesAsync();
     Task DeleteTimeEntryAsync(TimeEntry entry);
     Task<IReadOnlyList<HoursSummaryResponse>> GetHoursSummaryAsync(DateOnly fromDate, DateOnly toDate);
+    Task<bool> TryRemoveServiceAsync(Guid bookingId, Guid serviceId);
 }

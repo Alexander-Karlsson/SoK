@@ -89,3 +89,51 @@
 .time-booking {
     color: #6b665e;
 }
+.time-entries-heading {
+    margin-top: 2rem;
+}
+
+.time-entries {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.time-entry {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .75rem;
+    padding: .5rem 0;
+    border-bottom: 1px solid #eee;
+}
+
+.time-entry-date {
+    min-width: 4.5rem;
+    font-weight: 600;
+}
+
+.time-entry-service {
+    min-width: 8rem;
+}
+
+.time-entry-hours {
+    min-width: 3.5rem;
+}
+
+.time-entry-note {
+    flex: 1;
+    color: #6b665e;
+}
+
+.time-entry-locked {
+    color: #6b665e;
+    font-style: italic;
+}
+
+.time-entry-edit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    width: 100%;
+}

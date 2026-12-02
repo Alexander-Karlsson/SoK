@@ -5,6 +5,7 @@
 @customerId = 0c3acd15-08da-4a0d-bab7-3d12eccb7231
 @templateId = da7fb875-019b-4af6-ae9c-d45b64f2a7e6
 @employeeId = 22222222-2222-2222-2222-222222222222
+@entryId = 00000000-0000-0000-0000-000000000000
 
 ### Skapa maskin
 POST {{Bookings.Api_HostAddress}}/api/machines
@@ -436,3 +437,40 @@ GET {{Bookings.Api_HostAddress}}/api/bookings/time?from=2026-11-23&to=2026-11-29
 
 ### Slut före start: ska ge 400
 GET {{Bookings.Api_HostAddress}}/api/bookings/time?employeeId={{employeeId}}&from=2026-11-29&to=2026-11-23
+
+### Ändra en tidsrapport: ska ge 204. Hämta entryId från GET .../time ovan
+PUT {{Bookings.Api_HostAddress}}/api/bookings/time/{{entryId}}
+Content-Type: application/json
+
+{
+  "employeeId": "{{employeeId}}",
+  "workDate": "2026-12-01",
+  "hours": 6,
+  "note": "Rättat"
+}
+
+### Ändra med fel anställd: ska ge 409
+PUT {{Bookings.Api_HostAddress}}/api/bookings/time/{{entryId}}
+Content-Type: application/json
+
+{
+  "employeeId": "00000000-0000-0000-0000-000000000001",
+  "workDate": "2026-12-01",
+  "hours": 6
+}
+
+### Ändra till ett datum i framtiden: ska ge 400
+PUT {{Bookings.Api_HostAddress}}/api/bookings/time/{{entryId}}
+Content-Type: application/json
+
+{
+  "employeeId": "{{employeeId}}",
+  "workDate": "2030-01-01",
+  "hours": 6
+}
+
+### Ta bort en tidsrapport: ska ge 204
+DELETE {{Bookings.Api_HostAddress}}/api/bookings/time/{{entryId}}?employeeId={{employeeId}}
+
+### Ta bort igen: ska ge 404
+DELETE {{Bookings.Api_HostAddress}}/api/bookings/time/{{entryId}}?employeeId={{employeeId}}

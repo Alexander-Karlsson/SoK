@@ -189,6 +189,36 @@ public class BookingsController(BookingAppService service) : ControllerBase
         return time is not null ? Ok(time) : NotFound();
     }
 
+    [HttpPut("time/{entryId:guid}")]
+    public async Task<IActionResult> UpdateTime(Guid entryId, [FromBody] UpdateTimeEntryRequest request)
+    {
+        try
+        {
+            return await service.UpdateTimeEntryAsync(entryId, request) ? NoContent() : NotFound();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+
+    [HttpDelete("time/{entryId:guid}")]
+    public async Task<IActionResult> DeleteTime(Guid entryId, [FromQuery] Guid employeeId)
+    {
+        try
+        {
+            return await service.DeleteTimeEntryAsync(entryId, employeeId) ? NoContent() : NotFound();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+
     [HttpPost("{id:guid}/services/{serviceId:guid}/finish")]
     public async Task<IActionResult> FinishService(Guid id, Guid serviceId, [FromBody] FinishServiceRequest request)
     {

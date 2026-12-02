@@ -194,4 +194,11 @@ public class BookingRepository(BookingDbContext context) : IBookingRepository
               group t by new { t.EmployeeId, b.CustomerId } into g
               select new HoursSummaryResponse(g.Key.EmployeeId, g.Key.CustomerId, g.Sum(t => t.Hours)))
             .ToListAsync();
+
+    // Tas bara bort om ingen tid är rapporterad på raden
+    public async Task<bool> TryRemoveServiceAsync(Guid bookingId, Guid serviceId)
+    => await context.BookingServices
+        .Where(bs => bs.BookingId == bookingId && bs.ServiceId == serviceId
+                  && !context.TimeEntries.Any(t => t.BookingServiceId == bs.Id))
+        .ExecuteDeleteAsync() == 1;
 }

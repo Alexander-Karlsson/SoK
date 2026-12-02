@@ -3,6 +3,7 @@
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 @using Microsoft.AspNetCore.Authorization
+@using Bookings.Application.Bookings.DTOs.Request
 @using Bookings.Application.Bookings.DTOs.Response
 @using SoK.Webb.Clients
 @using Bookings.Domain.Enums
@@ -106,6 +107,21 @@
                                     <span>@(s.EmployeeId is Guid employeeId ? $"Tagen av {NameFor(employeeId)}" : "Ledig")</span>
                                     <span>Rapporterat @ReportedFor(s.ServiceId).ToString("0.##") av @s.EstimatedHours.ToString("0.##") h</span>
                                 </div>
+
+                                @if (booking.Status == BookingStatus.Booked && ReportedFor(s.ServiceId) == 0)
+                                {
+                                    <div class="booking-time-actions booking-service-remove">
+                                        @if (confirmRemoveServiceId == s.ServiceId)
+                                        {
+                                            <button class="admin-btn admin-btn-danger booking-small-btn" @onclick="() => RemoveServiceAsync(s.ServiceId)" disabled="@busy">Ja, ta bort</button>
+                                            <button class="admin-btn admin-btn-secondary booking-small-btn" @onclick="() => confirmRemoveServiceId = null" disabled="@busy">Nej</button>
+                                        }
+                                        else
+                                        {
+                                            <button class="admin-btn admin-btn-danger booking-small-btn" @onclick="() => confirmRemoveServiceId = s.ServiceId" disabled="@busy">Ta bort</button>
+                                        }
+                                    </div>
+                                }
                             </li>
                         }
                     </ul>
@@ -155,6 +171,60 @@
                                     </button>
                                 }
                             </li>
+                        }
+                    </ul>
+                }
+            </section>
+
+            <section class="admin-card">
+                <h4>Rapporterad tid</h4>
+                @if (!serviceTimes.Any(t => t.Entries.Count > 0))
+                {
+                    <p class="empty">Ingen tid rapporterad.</p>
+                }
+                else
+                {
+                    <ul class="booking-items">
+                        @foreach (var st in serviceTimes)
+                        {
+                            @foreach (var e in st.Entries.OrderBy(e => e.WorkDate))
+                            {
+                                <li title="@e.Note">
+                                    @if (editingEntryId == e.Id)
+                                    {
+                                        <div class="booking-time-edit">
+                                            <input type="date" @bind="editDate" />
+                                            <input type="number" min="0.25" max="24" step="0.25" @bind="editHours" />
+                                            <input type="text" maxlength="500" placeholder="Anteckning" @bind="editNote" />
+                                            <button class="admin-btn admin-btn-primary booking-small-btn" @onclick="() => SaveTimeAsync(e)" disabled="@busy">Spara</button>
+                                            <button class="admin-btn admin-btn-secondary booking-small-btn" @onclick="() => editingEntryId = null" disabled="@busy">Avbryt</button>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span>@e.WorkDate.ToString("yyyy-MM-dd") · @NameFor(e.EmployeeId)</span>
+                                        <span>@st.ServiceName · @e.Hours.ToString("0.##") h</span>
+
+                                        @if (booking.Status == BookingStatus.Booked)
+                                        {
+                                            @if (confirmDeleteEntryId == e.Id)
+                                            {
+                                                <div class="booking-time-actions">
+                                                    <button class="admin-btn admin-btn-danger booking-small-btn" @onclick="() => DeleteTimeAsync(e)" disabled="@busy">Ja, ta bort</button>
+                                                    <button class="admin-btn admin-btn-secondary booking-small-btn" @onclick="() => confirmDeleteEntryId = null" disabled="@busy">Nej</button>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="booking-time-actions">
+                                                    <button class="admin-btn admin-btn-secondary booking-small-btn" @onclick="() => StartEditTime(e)" disabled="@busy">Ändra</button>
+                                                    <button class="admin-btn admin-btn-danger booking-small-btn" @onclick="() => confirmDeleteEntryId = e.Id" disabled="@busy">Ta bort</button>
+                                                </div>
+                                            }
+                                        }
+                                    }
+                                </li>
+                            }
                         }
                     </ul>
                 }
@@ -236,6 +306,13 @@
     private Dictionary<Guid, string> employeeNames = [];
     private Dictionary<Guid, decimal> reportedHours = [];
     private string customerName = "Okänd kund";
+    private List<ServiceTimeResponse> serviceTimes = [];
+    private Guid? editingEntryId;
+    private Guid? confirmDeleteEntryId;
+    private Guid? confirmRemoveServiceId;
+    private DateOnly editDate;
+    private decimal editHours;
+    private string? editNote;
 
 
     protected override async Task OnInitializedAsync()
@@ -270,18 +347,79 @@
                 }
             }
 
-            try
-            {
-                var time = await AssignmentApiClient.GetReportedTimeAsync(Id) ?? [];
-                reportedHours = time.ToDictionary(t => t.ServiceId, t => t.ReportedHours);
-            }
-            catch (HttpRequestException)
-            {
-                // Rapporterad tid visas som 0 om Bookings inte svarar
-            }
+            await LoadTimeAsync();
         }
 
         loading = false;
+    }
+
+    private async Task LoadTimeAsync()
+    {
+        try
+        {
+            serviceTimes = await AssignmentApiClient.GetReportedTimeAsync(Id) ?? [];
+            reportedHours = serviceTimes.ToDictionary(t => t.ServiceId, t => t.ReportedHours);
+        }
+        catch (HttpRequestException)
+        {
+            // Rapporterad tid visas som 0 om Bookings inte svarar
+        }
+    }
+
+    private async Task RemoveServiceAsync(Guid serviceId)
+    {
+        busy = true;
+        error = await BookingApiClient.RemoveServiceAsync(Id, serviceId);
+        confirmRemoveServiceId = null;
+
+        if (error is null)
+        {
+            booking = await BookingApiClient.GetByIdAsync(Id);
+            await LoadTimeAsync();
+        }
+
+        busy = false;
+    }
+
+    private void StartEditTime(TimeEntryResponse e)
+    {
+        editingEntryId = e.Id;
+        confirmDeleteEntryId = null;
+        editDate = e.WorkDate;
+        editHours = e.Hours;
+        editNote = e.Note;
+        error = null;
+    }
+
+    private async Task SaveTimeAsync(TimeEntryResponse e)
+    {
+        busy = true;
+        error = await AssignmentApiClient.AdminUpdateTimeAsync(e.Id, new AdminUpdateTimeEntryRequest
+        {
+            WorkDate = editDate,
+            Hours = editHours,
+            Note = editNote
+        });
+
+        if (error is null)
+        {
+            editingEntryId = null;
+            await LoadTimeAsync();
+        }
+
+        busy = false;
+    }
+
+    private async Task DeleteTimeAsync(TimeEntryResponse e)
+    {
+        busy = true;
+        error = await AssignmentApiClient.AdminDeleteTimeAsync(e.Id);
+        confirmDeleteEntryId = null;
+
+        if (error is null)
+            await LoadTimeAsync();
+
+        busy = false;
     }
 
     private string NameFor(Guid id) => employeeNames.TryGetValue(id, out var name) ? name : "Okänd anställd";

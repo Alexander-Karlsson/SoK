@@ -179,4 +179,35 @@ public class AssignmentApiClient(HttpClient httpClient)
             _ => "Något gick fel, försök igen."
         };
     }
+
+    public async Task<string?> AdminUpdateTimeAsync(Guid entryId, AdminUpdateTimeEntryRequest request)
+    {
+        var response = await httpClient.PutAsJsonAsync($"api/bookings/admin/time/{entryId}", request, jsonOptions);
+
+        if (response.IsSuccessStatusCode)
+            return null;
+
+        return response.StatusCode switch
+        {
+            HttpStatusCode.NotFound => "Tidsrapporten finns inte längre.",
+            HttpStatusCode.BadRequest or HttpStatusCode.Conflict
+                => await response.Content.ReadAsStringAsync(),
+            _ => "Något gick fel, försök igen."
+        };
+    }
+
+    public async Task<string?> AdminDeleteTimeAsync(Guid entryId)
+    {
+        var response = await httpClient.DeleteAsync($"api/bookings/admin/time/{entryId}");
+
+        if (response.IsSuccessStatusCode)
+            return null;
+
+        return response.StatusCode switch
+        {
+            HttpStatusCode.NotFound => "Tidsrapporten finns inte längre.",
+            HttpStatusCode.Conflict => await response.Content.ReadAsStringAsync(),
+            _ => "Något gick fel, försök igen."
+        };
+    }
 }

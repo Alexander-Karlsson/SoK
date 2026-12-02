@@ -47,6 +47,22 @@ public class BookingApiClient(HttpClient httpClient)
         return "Något gick fel, försök igen.";
     }
 
+    public async Task<string?> RemoveServiceAsync(Guid id, Guid serviceId)
+    {
+        var response = await httpClient.DeleteAsync($"api/bookings/{id}/services/{serviceId}");
+
+        if (response.IsSuccessStatusCode)
+            return null;
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return "Tjänsten finns inte längre på bokningen.";
+
+        if (response.StatusCode == HttpStatusCode.Conflict)
+            return await response.Content.ReadAsStringAsync();
+
+        return "Något gick fel, försök igen.";
+    }
+
     public async Task<string?> CompleteAsync(Guid id, Guid templateId)
     {
         var response = await httpClient.PostAsJsonAsync($"api/bookings/{id}/complete", new { TemplateId = templateId });

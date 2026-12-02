@@ -219,6 +219,49 @@ public class BookingsController(BookingAppService service) : ControllerBase
         }
     }
 
+    [HttpPut("admin/time/{entryId:guid}")]
+    public async Task<IActionResult> AdminUpdateTime(Guid entryId, [FromBody] AdminUpdateTimeEntryRequest request)
+    {
+        try
+        {
+            return await service.AdminUpdateTimeEntryAsync(entryId, request) ? NoContent() : NotFound();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+
+    [HttpDelete("admin/time/{entryId:guid}")]
+    public async Task<IActionResult> AdminDeleteTime(Guid entryId)
+    {
+        try
+        {
+            return await service.AdminDeleteTimeEntryAsync(entryId) ? NoContent() : NotFound();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+
+    [HttpDelete("{id:guid}/services/{serviceId:guid}")]
+    public async Task<IActionResult> RemoveService(Guid id, Guid serviceId)
+    {
+        try
+        {
+            return await service.RemoveServiceAsync(id, serviceId) ? NoContent() : NotFound();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+
     [HttpPost("{id:guid}/services/{serviceId:guid}/finish")]
     public async Task<IActionResult> FinishService(Guid id, Guid serviceId, [FromBody] FinishServiceRequest request)
     {

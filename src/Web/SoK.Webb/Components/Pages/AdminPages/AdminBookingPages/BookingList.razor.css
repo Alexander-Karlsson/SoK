@@ -47,3 +47,10 @@
         .booking-table tbody tr:last-child td {
             border-bottom: none;
         }
+
+@media (max-width: 640px) {
+    .booking-table th:nth-child(2),
+    .booking-table td:nth-child(2) {
+        display: none;
+    }
+}

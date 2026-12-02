@@ -10,8 +10,8 @@
         <div class="collapse navbar-collapse" id="meny">
             <ul class="navbar-nav mx-auto fs-4">
                 <li class="nav-item"><a class="nav-link" href="/">Hem</a></li>
-                <li class="nav-item"><a class="nav-link" href="/#tjanster">Tjänster</a></li>
-                <li class="nav-item"><a class="nav-link" href="/contact">Kontakt</a></li>
+                <li class="nav-item"><a class="nav-link" href="/#om-oss">Om oss</a></li>
+                <li class="nav-item"><a class="nav-link" href="/#kontakt">Kontakt</a></li>
 
                 <AuthorizeView>
                     <NotAuthorized>
@@ -36,10 +36,22 @@
                             <li><a class="dropdown-item" href="/servicelist">Tjänstelista</a></li>
                         </ul>
                     </li>
-                    <li class="nav-item"><a class="nav-link" href="/employeelist">Lista på anställda</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/customerlist">Kundregister</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/invoices">Fakturor</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/templates">Mallar</a></li>
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Register</a>
+                        <ul class="dropdown-menu site-nav-dropdown">
+                            <li><a class="dropdown-item" href="/employeelist">Personalregister</a></li>
+                            <li><a class="dropdown-item" href="/customerlist">Kundregister</a></li>
+                        </ul>
+                    </li>
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Fakturering</a>
+                        <ul class="dropdown-menu site-nav-dropdown">
+                            <li><a class="dropdown-item" href="/invoices">Fakturor</a></li>
+                            <li><a class="dropdown-item" href="/templates">Fakturamallar</a></li>
+                        </ul>
+                    </li>
                 </AuthorizeView>
             </ul>
 

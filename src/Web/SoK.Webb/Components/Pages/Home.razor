@@ -1,34 +1,114 @@
 ﻿@page "/"
 
-<PageTitle>Skrot och Korn</PageTitle>
+<PageTitle>Skrot & Korn</PageTitle>
 
-
-<div style="font-family: var(--font-heading); background-color: var(--color-beige);">
+<div style="background-color: var(--color-beige);">
 
     <div class="position-relative">
-        <img src="images/sok%20med%20logo.png" class="img-fluid w-100" alt="Skrot och Korn" />
+        <img src="images/sok%20med%20logo.png" class="img-fluid w-100" alt="Skrot & Korn" />
 
-        <div class="position-absolute bottom-0 start-0 m-4">
-            <a href="#tjanster" class="btn fs-4 me-3" style="width: 200px; background-color: var(--color-yellow);">Våra tjänster</a>
-            <a href="contact" class="btn fs-4" style="width: 200px; background-color: var(--color-yellow);">Om oss</a>
+        <div class="hero-buttons">
+            <a href="/book" class="btn hero-btn">Boka</a>
+            <a href="#kontakt" class="btn hero-btn">Kontakta oss</a>
         </div>
     </div>
 
-    <div class="container text-center py-4">
+    <div id="om-oss" class="container py-5" style="max-width: 900px;">
 
-        <h2 id="tjanster" class="mb-4">Våra tjänster</h2>
+        <h2 class="text-center mb-3" style="font-family: var(--font-heading);">Om oss</h2>
+        <p>
+            Skrot & Korn är ett familjeägt bygg- och entreprenadföretag i Örebro. Företaget grundades
+            2014 och arbetar i Örebro med omnejd. Kunderna är privatpersoner, bostadsrättsföreningar
+            och mindre företag.
+        </p>
+        <p class="mb-5">
+            Företaget har vuxit genom personliga rekommendationer och är känt för tydliga offerter,
+            praktiska lösningar och ett trevligt bemötande. Målet är att kunden ska kunna anlita samma
+            företag för hela arbetet – från rivning och markarbete till färdig byggnation.
+        </p>
+
+        <h2 class="text-center mb-3" style="font-family: var(--font-heading);">Våra tjänster</h2>
 
         <div class="row">
-            <div class="col-md-4 mb-3">
-                <a href="#" class="btn btn-lg w-100 py-4" style="background-color: var(--color-blue); color: var(--color-text);">Hyr maskin</a>
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 border-0" style="background-color: var(--color-beige-dark);">
+                    <div class="card-header fs-4" style="font-family: var(--font-heading); background-color: var(--color-dark); color: var(--color-text-menu);">Rivning</div>
+                    <div class="card-body" style="color: var(--color-text);">
+                        Rivning av garage, innerväggar och mindre byggnader samt sortering och bortforsling av material.
+                    </div>
+                </div>
             </div>
-            <div class="col-md-4 mb-3">
-                <a href="#" class="btn btn-lg w-100 py-4" style="background-color: var(--color-blue); color: var(--color-text);">Boka maskin + person</a>
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 border-0" style="background-color: var(--color-beige-dark);">
+                    <div class="card-header fs-4" style="font-family: var(--font-heading); background-color: var(--color-dark); color: var(--color-text-menu);">Byggnation</div>
+                    <div class="card-body" style="color: var(--color-text);">
+                        Grund- och byggarbete. Altaner, garage, mindre tillbyggnader och renoveringar.
+                    </div>
+                </div>
             </div>
-            <div class="col-md-4 mb-3">
-                <a href="#" class="btn btn-lg w-100 py-4" style="background-color: var(--color-blue); color: var(--color-text);">Skicka projektförfrågan</a>
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 border-0" style="background-color: var(--color-beige-dark);">
+                    <div class="card-header fs-4" style="font-family: var(--font-heading); background-color: var(--color-dark); color: var(--color-text-menu);">Grävning</div>
+                    <div class="card-body" style="color: var(--color-text);">
+                        Schaktning och grävarbete. Dränering, kabelschakt och planering av tomter.
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 border-0" style="background-color: var(--color-beige-dark);">
+                    <div class="card-header fs-4" style="font-family: var(--font-heading); background-color: var(--color-dark); color: var(--color-text-menu);">Markarbete</div>
+                    <div class="card-body" style="color: var(--color-text);">
+                        Enklare markarbete, plantering och städning av tomten efter avslutat jobb.
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 border-0" style="background-color: var(--color-beige-dark);">
+                    <div class="card-header fs-4" style="font-family: var(--font-heading); background-color: var(--color-dark); color: var(--color-text-menu);">Kranlyft</div>
+                    <div class="card-body" style="color: var(--color-text);">
+                        Lyft med mobilkran av tunga material, byggelement och maskiner.
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 border-0" style="background-color: var(--color-beige-dark);">
+                    <div class="card-header fs-4" style="font-family: var(--font-heading); background-color: var(--color-dark); color: var(--color-text-menu);">Transport</div>
+                    <div class="card-body" style="color: var(--color-text);">
+                        Transport av maskiner och material till och från arbetsplatsen.
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 border-0" style="background-color: var(--color-beige-dark);">
+                    <div class="card-header fs-4" style="font-family: var(--font-heading); background-color: var(--color-dark); color: var(--color-text-menu);">Maskinuthyrning och service</div>
+                    <div class="card-body" style="color: var(--color-text);">
+                        Uthyrning av minigrävare, markvibratorer och andra byggmaskiner, samt service och reparation.
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 border-0" style="background-color: var(--color-beige-dark);">
+                    <div class="card-header fs-4" style="font-family: var(--font-heading); background-color: var(--color-dark); color: var(--color-text-menu);">Arbetsledning</div>
+                    <div class="card-body" style="color: var(--color-text);">
+                        Arbetsledning på plats som håller ihop projektet från start till mål.
+                    </div>
+                </div>
             </div>
         </div>
 
+        <div class="text-center mt-4">
+            <a href="/book" class="btn fs-4" style="width: 200px; font-family: var(--font-heading); background-color: var(--color-yellow); color: var(--color-text);">Boka här</a>
+        </div>
     </div>
+
+    <footer id="kontakt" class="py-4" style="background-color: var(--color-dark); color: var(--color-text-menu);">
+        <div class="container text-center">
+            <h3 class="mb-3" style="font-family: var(--font-heading);">Kontakta oss</h3>
+            <p class="mb-1">Skrot och Korn AB</p>
+            <p class="mb-1">Storgatan 1, 111 22 Örebro</p>
+            <p class="mb-1">070-123 12 33</p>
+            <p class="mb-0">info@sok.se</p>
+        </div>
+    </footer>
+
 </div>

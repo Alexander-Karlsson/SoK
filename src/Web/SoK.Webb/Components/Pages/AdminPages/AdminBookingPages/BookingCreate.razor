@@ -3,7 +3,10 @@
 @attribute [Authorize(Roles = "Admin")]
 @using Microsoft.AspNetCore.Authorization
 @using SoK.Webb.Components.BookingComponents
+@using SoK.Webb.Services.Customers
+@using SoK.Webb.Services.Customers.DTOs
 @inject NavigationManager Navigation
+@inject ICustomerApiClient CustomerApiClient
 
 <PageTitle>Ny bokning</PageTitle>
 
@@ -16,29 +19,57 @@
         </div>
     </div>
 
-    @* Tillfälligt textfält, byts mot en dropdown när Customers-klienten finns *@
     <section class="admin-card customer-card">
         <h4>Kund</h4>
-        <label class="customer-field">
-            Kund-id
-            <input @bind="customerIdText" @bind:event="oninput" />
-        </label>
+
+        @if (customerError is not null)
+        {
+            <p class="empty">@customerError</p>
+        }
+        else
+        {
+            <label class="customer-field">
+                Välj kund
+                <select @bind="selectedCustomerId">
+                    <option value="">– Välj kund –</option>
+                    @foreach (var c in customers)
+                    {
+                        <option value="@c.Id">@c.DisplayName() (@c.CustomerNumber, @c.City)</option>
+                    }
+                </select>
+            </label>
+        }
     </section>
 
-    <BookingForm @ref="form" CustomerId="CustomerId" OnCreated="GoToDetails" />
+    <BookingForm @ref="form" CustomerId="selectedCustomerId" OnCreated="GoToDetails" />
 </div>
 
 @code {
     private BookingForm? form;
-    private string customerIdText = "";
+    private List<CustomerResponseDto> customers = [];
+    private Guid? selectedCustomerId;
+    private string? customerError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            customers = (await CustomerApiClient.GetAllAsync())
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.DisplayName())
+                .ToList();
+        }
+        catch (HttpRequestException)
+        {
+            customerError = "Kunde inte hämta kunder. Försök igen senare.";
+        }
+    }
 
     private async Task SaveAsync()
     {
         if (form is not null)
             await form.SaveAsync();
     }
-
-    private Guid? CustomerId => Guid.TryParse(customerIdText, out var id) ? id : null;
 
     private void GoToDetails(Guid id) => Navigation.NavigateTo($"/bookingdetails/{id}");
 }

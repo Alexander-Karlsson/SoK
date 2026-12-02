@@ -17,7 +17,7 @@
     color: #6b665e;
 }
 
-    .customer-field input {
+    .customer-field select {
         padding: 0.6rem 0.75rem;
         border: 1px solid #d6d0c8;
         border-radius: 6px;
@@ -28,7 +28,7 @@
         transition: border-color 0.15s, box-shadow 0.15s;
     }
 
-        .customer-field input:focus {
+        .customer-field select:focus {
             outline: none;
             border-color: var(--color-yellow);
             box-shadow: 0 0 0 3px rgba(184, 137, 26, 0.25);
